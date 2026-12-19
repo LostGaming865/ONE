@@ -1,0 +1,34 @@
+ONE – Freeware License
+Copyright (c) 2026 the author of ONE (see the imprint on https://lostgaming865.github.io/ONE/)
+
+1. Use. You may download, install and use ONE free of charge, for private and
+   commercial purposes, on as many PCs as you like.
+
+2. Sharing. You may pass on the unmodified setup file (ONE-Setup.exe) free of
+   charge. Please link to https://lostgaming865.github.io/ONE/ instead where you
+   can, so people always get the latest version. You may not sell ONE, bundle it
+   with other software, or pass on a modified version.
+
+3. No modification. You may not modify, decompile or reverse engineer ONE,
+   except where the law expressly allows it.
+
+4. Third-party software. ONE starts, closes and downloads programs of other
+   publishers. Those programs are not part of ONE and are covered by their own
+   licenses. All product names and trademarks belong to their owners. ONE is not
+   affiliated with or endorsed by any of them.
+
+5. No warranty. ONE is provided "as is", without warranty of any kind, express
+   or implied, including fitness for a particular purpose. Use it at your own
+   risk.
+
+6. Liability. As ONE is given away free of charge, the author is liable only for
+   intent and gross negligence. This does not limit liability for injury to
+   life, body or health, under the German Product Liability Act
+   (Produkthaftungsgesetz), or for fraudulently concealed defects.
+
+7. Law. German law applies, except where mandatory consumer protection law of
+   your country of residence says otherwise.
+
+8. Third-party components. ONE uses open-source components (among them .NET,
+   Microsoft Edge WebView2, React, Tailwind CSS, Inter and JetBrains Mono fonts,
+   lucide icons and React Bits), each under its own license.
