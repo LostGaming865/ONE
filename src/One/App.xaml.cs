@@ -124,7 +124,8 @@ public partial class App : Application
 
     private IReadOnlyList<AppEntry> ProfileSnapshot(string simId)
     {
-        lock (_settingsLock) return Settings.ProfileFor(simId).ToList();
+        // Copies, made under the lock: the session keeps its own values while the profile is edited.
+        lock (_settingsLock) return Settings.ProfileFor(simId).Select(a => a.Copy()).ToList();
     }
 
     public void SaveSettings()
@@ -359,8 +360,8 @@ public partial class App : Application
     {
         var app = RunningApps.FirstOrDefault(a => a.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
         if (app == null) return;
-        var pids = One.Core.Services.RunningApps.PidsOf(app, Host.Snapshot());
-        if (pids.Count == 0) return;
+        var processes = One.Core.Services.RunningApps.ProcessesOf(app, Host.Snapshot());
+        if (processes.Count == 0) return;
 
         AppEntry? entry = null;
         if (app.ExePath is { Length: > 0 } exe)
@@ -369,7 +370,7 @@ public partial class App : Application
         entry ??= new AppEntry { Name = app.Name, ExePath = app.ExePath ?? "", ProcessNames = app.ProcessNames.ToList() };
 
         AddLog($"Closing {app.Name} …");
-        await Host.CloseAsync(entry, pids, TimeSpan.FromSeconds(Math.Max(1, Settings.CloseGraceSeconds)), CancellationToken.None);
+        await Host.CloseAsync(entry, processes, TimeSpan.FromSeconds(Math.Max(1, Settings.CloseGraceSeconds)), CancellationToken.None);
     }
 
     /// <summary>Closes every open sim racing app at once ("Kill all" in the right bar). Sims stay open.</summary>

@@ -56,10 +56,15 @@ internal sealed class FakeHost : IProcessHost
     /// <summary>exe name -> what happens when it starts (returns the pid of the started process).</summary>
     public Dictionary<string, Func<FakeHost, int, int>> Behaviors { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    private long _clock = 1_000_000;
+
+    /// <summary>Start times that grow with every new process, like on Windows.</summary>
+    public long NextStartTime() => _clock += 10;
+
     public int Add(string name, int parent = 1)
     {
         var pid = _nextPid++;
-        Procs.Add(new ProcInfo(pid, parent, name));
+        Procs.Add(new ProcInfo(pid, parent, name, NextStartTime()));
         return pid;
     }
 
@@ -84,9 +89,18 @@ internal sealed class FakeHost : IProcessHost
     /// <summary>When set, Start launches nothing directly (like a Windows task) and returns no pid.</summary>
     public bool StartIndirectly { get; set; }
 
-    public Task CloseAsync(AppEntry app, IReadOnlyCollection<int> pids, TimeSpan grace, CancellationToken token)
+    /// <summary>When set, CloseAsync waits for it before closing (to test a start during a close).</summary>
+    public TaskCompletionSource? CloseGate { get; set; }
+
+    public async Task CloseAsync(AppEntry app, IReadOnlyCollection<ProcInfo> processes, TimeSpan grace, CancellationToken token)
     {
-        foreach (var pid in pids) { Closed.Add(pid); Kill(pid); }
-        return Task.CompletedTask;
+        if (CloseGate != null) await CloseGate.Task;
+        foreach (var p in processes)
+        {
+            // Like the real host: a pid that now belongs to another process is left alone.
+            if (!Procs.Any(x => x.Pid == p.Pid && (p.StartTime == 0 || x.StartTime == p.StartTime))) continue;
+            Closed.Add(p.Pid);
+            Kill(p.Pid);
+        }
     }
 }

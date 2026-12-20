@@ -22,6 +22,10 @@ export interface PlayTime {
   lastPlayed?: string | null;
   /** ISO time the current session started, null when the sim isn't running. */
   playingSince?: string | null;
+  /** Play time of the running session up to sessionCheckpoint (time the PC slept is not counted). */
+  sessionSeconds?: number;
+  /** ISO time ONE last counted the running session. */
+  sessionCheckpoint?: string | null;
 }
 
 export interface ProfileApp {

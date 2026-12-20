@@ -104,6 +104,8 @@ public sealed class Bridge
             p.Sessions,
             LastPlayed = p.LastPlayed?.ToString("o", System.Globalization.CultureInfo.InvariantCulture),
             PlayingSince = p.PlayingSince?.ToString("o", System.Globalization.CultureInfo.InvariantCulture),
+            SessionSeconds = (long)p.Session.TotalSeconds,
+            SessionCheckpoint = p.SessionCheckpoint?.ToString("o", System.Globalization.CultureInfo.InvariantCulture),
         };
     }
 
@@ -369,17 +371,21 @@ public sealed class Bridge
     /// </summary>
     private void SetProfile(string simId, JsonElement apps)
     {
-        var old = Profile(simId).ToDictionary(a => a.ExePath, StringComparer.OrdinalIgnoreCase);
         var next = new List<AppEntry>();
-        foreach (var a in apps.EnumerateArray())
+        // Under the settings lock: a sim starting right now copies its profile under the same lock.
+        lock (_app.SettingsLock)
         {
-            var exe = a.GetProperty("exePath").GetString() ?? "";
-            if (!old.TryGetValue(exe, out var entry)) continue; // the UI cannot invent new entries
-            entry.Name = a.GetProperty("name").GetString() ?? entry.Name;
-            entry.DelaySeconds = a.GetProperty("delaySeconds").GetInt32();
-            entry.CloseOnExit = a.GetProperty("closeOnExit").GetBoolean();
-            entry.Enabled = a.GetProperty("enabled").GetBoolean();
-            next.Add(entry);
+            var old = _app.Settings.ProfileFor(simId).ToDictionary(a => a.ExePath, StringComparer.OrdinalIgnoreCase);
+            foreach (var a in apps.EnumerateArray())
+            {
+                var exe = a.GetProperty("exePath").GetString() ?? "";
+                if (!old.TryGetValue(exe, out var entry)) continue; // the UI cannot invent new entries
+                entry.Name = a.GetProperty("name").GetString() ?? entry.Name;
+                entry.DelaySeconds = a.GetProperty("delaySeconds").GetInt32();
+                entry.CloseOnExit = a.GetProperty("closeOnExit").GetBoolean();
+                entry.Enabled = a.GetProperty("enabled").GetBoolean();
+                next.Add(entry);
+            }
         }
         _app.ReplaceProfile(simId, next);
     }
@@ -451,7 +457,7 @@ public sealed class Bridge
             MessageBox.Show(_owner, e.Message, "ONE");
             throw;
         }
-        foreach (var e in entries) e.RunElevated = turnOn;
+        lock (_app.SettingsLock) foreach (var e in entries) e.RunElevated = turnOn;
         _app.SaveSettings();
     }
 

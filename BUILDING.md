@@ -25,7 +25,7 @@ To see the UI in a browser with sample data: `cd src/One.Web && npm ci && npm ru
 ```
 dotnet publish src/One -c Release -o publish
 cd installer
-makensis -DVERSION=1.13.0 ONE.nsi
+makensis -DVERSION=1.13.1 ONE.nsi
 ```
 
 This writes `publish/ONE-Setup.exe`. Use the version from `src/One/One.csproj`.

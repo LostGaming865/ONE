@@ -57,7 +57,9 @@ public class PlayTimeTests : IDisposable
         _now += TimeSpan.FromHours(8); // sleep
         t.Tick();
         Play(t, TimeSpan.FromMinutes(5));
-        t.Stopped("ac");
+        Assert.Equal(10, t.StatsFor("ac").Session.TotalMinutes, 3); // "Playing now" while it runs
+        var duration = t.Stopped("ac");
+        Assert.Equal(TimeSpan.FromMinutes(10), duration);            // the log says the same
         Assert.Equal(10, t.StatsFor("ac").Total.TotalMinutes, 3);
     }
 

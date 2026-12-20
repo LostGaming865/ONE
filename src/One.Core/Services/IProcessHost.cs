@@ -2,8 +2,11 @@ using One.Core.Models;
 
 namespace One.Core.Services;
 
-/// <summary>One running process: id, parent id and name (without .exe).</summary>
-public sealed record ProcInfo(int Pid, int ParentPid, string Name);
+/// <summary>
+/// One running process: id, parent id, name (without .exe) and when it started (UTC file time,
+/// 0 = unknown). Windows reuses process ids, so id and start time together name one process.
+/// </summary>
+public sealed record ProcInfo(int Pid, int ParentPid, string Name, long StartTime = 0);
 
 /// <summary>Process operations used by the launcher, so tests can fake them.</summary>
 public interface IProcessHost
@@ -19,9 +22,10 @@ public interface IProcessHost
 
     /// <summary>
     /// Asks these processes to close (like clicking the X) and kills what is
-    /// still running after the grace period.
+    /// still running after the grace period. A process whose id now belongs to another
+    /// process (other start time) is left alone.
     /// </summary>
-    Task CloseAsync(AppEntry app, IReadOnlyCollection<int> pids, TimeSpan grace, CancellationToken token);
+    Task CloseAsync(AppEntry app, IReadOnlyCollection<ProcInfo> processes, TimeSpan grace, CancellationToken token);
 }
 
 public static class ProcessHostExtensions

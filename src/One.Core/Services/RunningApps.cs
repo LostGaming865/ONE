@@ -9,11 +9,16 @@ public sealed record AppCandidate(string Key, string Name, string? CatalogId, st
 public static class RunningApps
 {
     /// <summary>The process ids of an open app, its child processes included.</summary>
-    public static List<int> PidsOf(AppCandidate app, IReadOnlyList<ProcInfo> snapshot)
+    public static List<int> PidsOf(AppCandidate app, IReadOnlyList<ProcInfo> snapshot) =>
+        ProcessesOf(app, snapshot).Select(p => p.Pid).ToList();
+
+    /// <summary>The processes of an open app, its child processes included.</summary>
+    public static List<ProcInfo> ProcessesOf(AppCandidate app, IReadOnlyList<ProcInfo> snapshot)
     {
         var names = app.ProcessNames.Where(n => !ProcessName.IsGeneric(n)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var roots = snapshot.Where(p => names.Contains(p.Name)).Select(p => p.Pid).ToHashSet();
-        return roots.Concat(LaunchManager.Descendants(snapshot, roots).Select(p => p.Pid)).Distinct().ToList();
+        var roots = snapshot.Where(p => names.Contains(p.Name)).ToList();
+        var ids = roots.Select(p => p.Pid).ToHashSet();
+        return roots.Concat(LaunchManager.Descendants(snapshot, ids)).DistinctBy(p => p.Pid).ToList();
     }
 
     public static List<AppCandidate> Find(IEnumerable<AppCandidate> candidates, IReadOnlyList<ProcInfo> snapshot)

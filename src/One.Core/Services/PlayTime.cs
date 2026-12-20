@@ -22,8 +22,10 @@ public sealed class PlayTimeData
 }
 
 /// <summary>Play time of one sim, ready to show.</summary>
+/// <param name="Session">Play time of the running session up to <paramref name="SessionCheckpoint"/> (sleep not counted).</param>
 public sealed record PlayStats(
-    TimeSpan Total, TimeSpan LastTwoWeeks, int Sessions, DateTimeOffset? LastPlayed, DateTimeOffset? PlayingSince);
+    TimeSpan Total, TimeSpan LastTwoWeeks, int Sessions, DateTimeOffset? LastPlayed, DateTimeOffset? PlayingSince,
+    TimeSpan Session = default, DateTimeOffset? SessionCheckpoint = null);
 
 /// <summary>
 /// Counts how long each sim runs, like Steam's play time. Time is added in small steps on every
@@ -38,8 +40,15 @@ public sealed class PlayTimeTracker
     private readonly string _path;
     private readonly Func<DateTimeOffset> _now;
     private readonly object _gate = new();
-    private readonly Dictionary<string, (DateTimeOffset Since, DateTimeOffset Checkpoint)> _active =
-        new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>A running session: when it started, the last step, and the play time counted so far.</summary>
+    private sealed class Session
+    {
+        public required DateTimeOffset Since { get; init; }
+        public required DateTimeOffset Checkpoint { get; set; }
+        public TimeSpan Counted { get; set; }
+    }
+
+    private readonly Dictionary<string, Session> _active = new(StringComparer.OrdinalIgnoreCase);
     private PlayTimeData _data;
     private DateTimeOffset _lastSave;
 
@@ -61,7 +70,7 @@ public sealed class PlayTimeTracker
         {
             if (_active.ContainsKey(simId)) return;
             var now = _now();
-            _active[simId] = (now, now);
+            _active[simId] = new Session { Since = now, Checkpoint = now };
             var r = RecordFor(simId);
             r.Sessions++;
             r.FirstPlayed ??= now;
@@ -70,7 +79,10 @@ public sealed class PlayTimeTracker
         }
     }
 
-    /// <summary>Ends a session. Returns how long it ran, or null when no session was open.</summary>
+    /// <summary>
+    /// Ends a session. Returns its play time (the same time the statistics count, so time the PC
+    /// was asleep is left out), or null when no session was open.
+    /// </summary>
     public TimeSpan? Stopped(string simId)
     {
         lock (_gate)
@@ -80,7 +92,7 @@ public sealed class PlayTimeTracker
             Account(simId, now);
             _active.Remove(simId);
             SaveLocked(now);
-            return now - active.Since;
+            return active.Counted;
         }
     }
 
@@ -115,9 +127,12 @@ public sealed class PlayTimeTracker
     {
         lock (_gate)
         {
-            _active.TryGetValue(simId, out var active);
+            var running = _active.TryGetValue(simId, out var active);
+            var since = running ? active!.Since : (DateTimeOffset?)null;
+            var session = running ? active!.Counted : TimeSpan.Zero;
+            var checkpoint = running ? active!.Checkpoint : (DateTimeOffset?)null;
             if (!_data.Sims.TryGetValue(simId, out var r))
-                return new PlayStats(TimeSpan.Zero, TimeSpan.Zero, 0, null, active.Since == default ? null : active.Since);
+                return new PlayStats(TimeSpan.Zero, TimeSpan.Zero, 0, null, since, session, checkpoint);
             var from = _now().Date.AddDays(-13); // today and the 13 days before it
             double recent = 0;
             foreach (var (day, seconds) in r.Days)
@@ -125,17 +140,18 @@ public sealed class PlayTimeTracker
                 if (DateTime.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
                     && d >= from) recent += seconds;
             }
-            return new PlayStats(TimeSpan.FromSeconds(r.Seconds), TimeSpan.FromSeconds(recent), r.Sessions, r.LastPlayed,
-                active.Since == default ? null : active.Since);
+            return new PlayStats(TimeSpan.FromSeconds(r.Seconds), TimeSpan.FromSeconds(recent), r.Sessions, r.LastPlayed, since,
+                session, checkpoint);
         }
     }
 
     private void Account(string simId, DateTimeOffset now)
     {
-        var (since, checkpoint) = _active[simId];
-        var gap = now - checkpoint;
-        _active[simId] = (since, now);
+        var session = _active[simId];
+        var gap = now - session.Checkpoint;
+        session.Checkpoint = now;
         if (gap <= TimeSpan.Zero || gap > MaxGap) return;
+        session.Counted += gap;
         var r = RecordFor(simId);
         r.Seconds += gap.TotalSeconds;
         var day = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

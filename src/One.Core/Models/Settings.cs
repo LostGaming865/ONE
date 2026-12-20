@@ -34,6 +34,20 @@ public sealed class AppEntry : INotifyPropertyChanged
     public IReadOnlyList<string> EffectiveProcessNames =>
         ProcessNames.Count > 0 ? ProcessNames : new[] { ProcessName.FromPath(ExePath) };
 
+    /// <summary>A copy that changes to this entry don't affect (one per sim session).</summary>
+    public AppEntry Copy() => new()
+    {
+        CatalogId = CatalogId,
+        Name = Name,
+        ExePath = ExePath,
+        Arguments = Arguments,
+        DelaySeconds = DelaySeconds,
+        CloseOnExit = CloseOnExit,
+        Enabled = Enabled,
+        RunElevated = RunElevated,
+        ProcessNames = ProcessNames.ToList(),
+    };
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     private void Set<T>(ref T field, T value, [CallerMemberName] string? prop = null)

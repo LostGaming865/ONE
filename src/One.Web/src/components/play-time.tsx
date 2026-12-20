@@ -52,11 +52,22 @@ function Stat({ label, value, sub, accent }: { label: string; value: string; sub
   );
 }
 
+/**
+ * The running session's play time, counted like ONE counts it: the time ONE has counted, plus the
+ * few seconds since then. A longer gap (the PC slept) is not added, like in ONE's statistics.
+ */
+function sessionSeconds(p: PlayTime, now: Date) {
+  if (p.sessionSeconds === undefined || !p.sessionCheckpoint) // older ONE: time since the start
+    return Math.max(0, (now.getTime() - new Date(p.playingSince!).getTime()) / 1000);
+  const since = (now.getTime() - new Date(p.sessionCheckpoint).getTime()) / 1000;
+  return p.sessionSeconds + (since > 0 && since <= 120 ? since : 0);
+}
+
 export function PlayTimeCard({ playTime, simName }: { playTime?: PlayTime; simName: string }) {
   const p = playTime ?? { seconds: 0, lastTwoWeeksSeconds: 0, sessions: 0 };
   const playing = !!p.playingSince;
   const now = useNow(playing);
-  const session = playing ? Math.max(0, (now.getTime() - new Date(p.playingSince!).getTime()) / 1000) : 0;
+  const session = playing ? sessionSeconds(p, now) : 0;
 
   return (
     <Card className="grid grid-cols-2 divide-graphite md:grid-cols-4 md:divide-x [&>*:nth-child(n+3)]:border-t [&>*:nth-child(n+3)]:border-graphite md:[&>*:nth-child(n+3)]:border-t-0">

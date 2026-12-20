@@ -269,10 +269,214 @@ public class LaunchManagerTests
         Assert.Empty(r.Host.Started);
     }
 
+    // ---- Code review 12-2026 -------------------------------------------------
+
+    [Fact]
+    public async Task APidReusedSoonAfterTheLauncherEndedIsNotOurs()
+    {
+        var r = new Rig();
+        r.Settings.ProfileFor("iracing").Add(App("launcher"));
+        await r.Lm.OnSimStartedAsync(IRacing);
+        var launcherPid = r.Host.Procs.Single(p => p.Name == "launcher").Pid;
+        r.Host.Kill(launcherPid);
+        r.Tick();
+        r.Now = r.Now.AddSeconds(5); // still remembered as an ended parent
+
+        // Windows hands the old pid to an unrelated program, which starts a child.
+        r.Host.Procs.Add(new ProcInfo(launcherPid, 1, "notepad", r.Host.NextStartTime()));
+        r.Host.Add("notepad-child", parent: launcherPid);
+        r.Tick();
+        await r.Lm.OnSimStoppedAsync(IRacing);
+
+        Assert.True(r.Host.IsRunning("notepad"));
+        Assert.True(r.Host.IsRunning("notepad-child"));
+        Assert.Empty(r.Host.Closed);
+    }
+
+    [Fact]
+    public async Task APidReusedBySameNamedProgramIsToldApartByStartTime()
+    {
+        var r = new Rig();
+        r.Settings.ProfileFor("iracing").Add(App("helper"));
+        await r.Lm.OnSimStartedAsync(IRacing);
+        r.Tick();
+        var pid = r.Host.Procs.Single(p => p.Name == "helper").Pid;
+        r.Host.Kill(pid);
+        r.Tick();
+        // Same id, same name, but started later: another process.
+        r.Host.Procs.Add(new ProcInfo(pid, 1, "helper", r.Host.NextStartTime()));
+        r.Tick();
+        await r.Lm.OnSimStoppedAsync(IRacing);
+
+        Assert.Empty(r.Host.Closed);
+        Assert.Contains(r.Events, e => e.Kind == LaunchEventKind.AlreadyClosed);
+    }
+
+    [Fact]
+    public async Task SharedAppStartedDuringAnotherSimsDelayStaysOpenAndStartsOnce()
+    {
+        var r = new Rig();
+        var forAcc = App("SimHubWPF");
+        forAcc.DelaySeconds = 1;
+        r.Settings.ProfileFor("acc").Add(forAcc);
+        r.Settings.ProfileFor("iracing").Add(App("SimHubWPF"));
+
+        var acc = r.Lm.OnSimStartedAsync(Acc);       // waits 1 s for SimHub
+        await r.Lm.OnSimStartedAsync(IRacing);        // starts SimHub now
+        await r.Lm.OnSimStoppedAsync(IRacing);        // ACC still needs it
+        Assert.True(r.Host.IsRunning("SimHubWPF"));
+        Assert.Empty(r.Host.Closed);
+
+        await acc;
+        Assert.Single(r.Host.Started);
+        await r.Lm.OnSimStoppedAsync(Acc);
+        Assert.False(r.Host.IsRunning("SimHubWPF"));
+        Assert.Single(r.Host.Closed);
+    }
+
+    [Fact]
+    public async Task SecondSimJoinsARunningSharedAppRightAwayDespiteItsDelay()
+    {
+        var r = new Rig();
+        var forAcc = App("SimHubWPF");
+        forAcc.DelaySeconds = 30;
+        r.Settings.ProfileFor("iracing").Add(App("SimHubWPF"));
+        r.Settings.ProfileFor("acc").Add(forAcc);
+
+        await r.Lm.OnSimStartedAsync(IRacing);
+        await r.Lm.OnSimStartedAsync(Acc);   // returns at once: SimHub runs already
+        await r.Lm.OnSimStoppedAsync(IRacing);
+        Assert.True(r.Host.IsRunning("SimHubWPF"));
+
+        await r.Lm.OnSimStoppedAsync(Acc);
+        Assert.Single(r.Host.Started);
+        Assert.False(r.Host.IsRunning("SimHubWPF"));
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task KeepOpenWinsForSharedApps(bool iracingFirst, bool iracingStopsFirst)
+    {
+        var r = new Rig();
+        r.Settings.ProfileFor("iracing").Add(App("SimHubWPF", close: true));
+        r.Settings.ProfileFor("acc").Add(App("SimHubWPF", close: false));
+        foreach (var sim in iracingFirst ? new[] { IRacing, Acc } : new[] { Acc, IRacing }) await r.Lm.OnSimStartedAsync(sim);
+        foreach (var sim in iracingStopsFirst ? new[] { IRacing, Acc } : new[] { Acc, IRacing }) await r.Lm.OnSimStoppedAsync(sim);
+
+        Assert.True(r.Host.IsRunning("SimHubWPF"));
+        Assert.Empty(r.Host.Closed);
+    }
+
+    [Fact]
+    public async Task SharedAppSetToCloseInBothProfilesClosesAtTheLastStopOnly()
+    {
+        var r = new Rig();
+        r.Settings.ProfileFor("iracing").Add(App("SimHubWPF"));
+        r.Settings.ProfileFor("acc").Add(App("SimHubWPF"));
+        await r.Lm.OnSimStartedAsync(IRacing);
+        await r.Lm.OnSimStartedAsync(Acc);
+        await r.Lm.OnSimStoppedAsync(Acc);
+        Assert.Empty(r.Host.Closed);
+        await r.Lm.OnSimStoppedAsync(IRacing);
+        Assert.Single(r.Host.Closed);
+    }
+
+    [Fact]
+    public async Task UnreadableProcessListAtStopLeavesNoStaleOwner()
+    {
+        var r = new Rig();
+        r.Settings.ProfileFor("iracing").Add(App("Garage61"));
+        await r.Lm.OnSimStartedAsync(IRacing);
+        r.Host.FailSnapshot = true;
+        await r.Lm.OnSimStoppedAsync(IRacing); // must not throw
+        r.Host.FailSnapshot = false;
+        Assert.Contains(r.Events, e => e.Kind == LaunchEventKind.Failed);
+
+        // The user closes the app, then starts the sim again: ONE must start it again.
+        r.Host.Kill(r.Host.Procs.Single(p => p.Name == "Garage61").Pid);
+        await r.Lm.OnSimStartedAsync(IRacing);
+        Assert.Equal(2, r.Host.Started.Count);
+        Assert.True(r.Host.IsRunning("Garage61"));
+        r.Tick(); // the old close must not hit the new app
+        Assert.True(r.Host.IsRunning("Garage61"));
+    }
+
+    [Fact]
+    public async Task UnreadableProcessListAtStopKeepsARunningAppForTheNextStart()
+    {
+        var r = new Rig();
+        r.Settings.ProfileFor("iracing").Add(App("Garage61"));
+        await r.Lm.OnSimStartedAsync(IRacing);
+        r.Host.FailSnapshot = true;
+        await r.Lm.OnSimStoppedAsync(IRacing);
+        r.Host.FailSnapshot = false;
+
+        await r.Lm.OnSimStartedAsync(IRacing); // app still runs: not started twice
+        r.Tick();
+        Assert.Single(r.Host.Started);
+        Assert.True(r.Host.IsRunning("Garage61"));
+        await r.Lm.OnSimStoppedAsync(IRacing);
+        Assert.False(r.Host.IsRunning("Garage61"));
+    }
+
+    [Fact]
+    public async Task UnreadableProcessListAtStopClosesTheAppAtTheNextCheck()
+    {
+        var r = new Rig();
+        r.Settings.ProfileFor("iracing").Add(App("Garage61"));
+        await r.Lm.OnSimStartedAsync(IRacing);
+        r.Host.FailSnapshot = true;
+        await r.Lm.OnSimStoppedAsync(IRacing);
+        Assert.True(r.Host.IsRunning("Garage61"));
+
+        r.Host.FailSnapshot = false;
+        r.Tick();
+        Assert.False(r.Host.IsRunning("Garage61"));
+    }
+
+    [Fact]
+    public async Task RestartWhileClosingStartsTheAppAgainAfterTheClose()
+    {
+        var r = new Rig();
+        r.Settings.ProfileFor("iracing").Add(App("Garage61"));
+        await r.Lm.OnSimStartedAsync(IRacing);
+        r.Host.CloseGate = new TaskCompletionSource();
+
+        var stopping = r.Lm.OnSimStoppedAsync(IRacing);   // closing, waits at the gate
+        var starting = r.Lm.OnSimStartedAsync(IRacing);   // the sim is back
+        Assert.False(starting.IsCompleted);
+        r.Host.CloseGate.SetResult();
+        await stopping;
+        await starting;
+
+        Assert.Equal(2, r.Host.Started.Count);
+        Assert.True(r.Host.IsRunning("Garage61"));
+    }
+
+    [Fact]
+    public async Task ProfileChangesApplyFromTheNextSession()
+    {
+        var r = new Rig();
+        var entry = App("Garage61");
+        r.Settings.ProfileFor("iracing").Add(entry);
+
+        await r.Lm.OnSimStartedAsync(IRacing);
+        entry.CloseOnExit = false; // changed during the race
+        await r.Lm.OnSimStoppedAsync(IRacing);
+        Assert.False(r.Host.IsRunning("Garage61")); // this session: still "close"
+
+        await r.Lm.OnSimStartedAsync(IRacing);
+        await r.Lm.OnSimStoppedAsync(IRacing);
+        Assert.True(r.Host.IsRunning("Garage61")); // next session: "keep open"
+    }
+
     private sealed class ThrowingHost : IProcessHost
     {
         public IReadOnlyList<ProcInfo> Snapshot() => Array.Empty<ProcInfo>();
         public int? Start(AppEntry app) => throw new FileNotFoundException("not found");
-        public Task CloseAsync(AppEntry app, IReadOnlyCollection<int> pids, TimeSpan grace, CancellationToken token) => Task.CompletedTask;
+        public Task CloseAsync(AppEntry app, IReadOnlyCollection<ProcInfo> processes, TimeSpan grace, CancellationToken token) => Task.CompletedTask;
     }
 }

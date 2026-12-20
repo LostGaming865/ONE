@@ -9,10 +9,18 @@ namespace One.Platform;
 public sealed class WindowsProcessHost : IProcessHost
 {
     /// <summary>
-    /// Reads all processes with their parent ids in one cheap system call (Toolhelp snapshot).
-    /// It needs no access to the processes themselves, so it also sees anti-cheat protected games.
+    /// Reads all processes with parent id and start time in one cheap system call. It needs no access
+    /// to the processes themselves, so it also sees anti-cheat protected games. If Windows refuses
+    /// that call, the Toolhelp snapshot is used (without start times).
     /// </summary>
     public IReadOnlyList<ProcInfo> Snapshot()
+    {
+        if (SystemProcessTable.Read() is { } table)
+            return table.Select(p => new ProcInfo(p.Pid, p.ParentPid, ProcessName.Normalize(p.Name), p.CreateTime)).ToList();
+        return ToolhelpSnapshot();
+    }
+
+    private static IReadOnlyList<ProcInfo> ToolhelpSnapshot()
     {
         var list = new List<ProcInfo>(400);
         var snap = CreateToolhelp32Snapshot(Th32csSnapProcess, 0);
@@ -51,13 +59,21 @@ public sealed class WindowsProcessHost : IProcessHost
         return p?.Id;
     }
 
-    public async Task CloseAsync(AppEntry app, IReadOnlyCollection<int> pids, TimeSpan grace, CancellationToken token)
+    public async Task CloseAsync(AppEntry app, IReadOnlyCollection<ProcInfo> targets, TimeSpan grace, CancellationToken token)
     {
         var processes = new List<Process>();
-        foreach (var pid in pids)
+        foreach (var target in targets)
         {
-            try { processes.Add(Process.GetProcessById(pid)); }
-            catch (ArgumentException) { /* already gone */ }
+            Process p;
+            try { p = Process.GetProcessById(target.Pid); }
+            catch (ArgumentException) { continue; /* already gone */ }
+            // The id may belong to another process by now: only close the one that was meant.
+            if (target.StartTime != 0 && SystemProcessTable.StartTimeOf(target.Pid) is { } started && started != target.StartTime)
+            {
+                p.Dispose();
+                continue;
+            }
+            processes.Add(p);
         }
         try
         {
