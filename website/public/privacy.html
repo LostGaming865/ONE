@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy – ONE</title>
+    <meta name="description" content="Privacy policy of the ONE website and the ONE app.">
+    <meta name="theme-color" content="#08090a">
+    <link rel="canonical" href="https://lostgaming865.github.io/ONE/privacy.html">
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="./favicon.ico" sizes="any">
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; background: #08090a; color: #8a8f98; font: 16px/1.65 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+      main { max-width: 720px; margin: 0 auto; padding: 40px 20px 80px; }
+      .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 48px; }
+      .brand { display: inline-flex; align-items: center; gap: 10px; color: #fff; font-weight: 600; text-decoration: none; }
+      h1 { color: #fff; font-size: 36px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; margin: 0 0 8px; }
+      h2 { color: #fff; font-size: 20px; font-weight: 600; margin: 40px 0 8px; letter-spacing: -0.01em; }
+      h3 { color: #d0d6e0; font-size: 16px; font-weight: 600; margin: 24px 0 4px; }
+      p, ul { margin: 8px 0; }
+      ul { padding-left: 20px; }
+      li { margin: 4px 0; }
+      a { color: #d0d6e0; text-underline-offset: 3px; text-decoration-color: #383b3f; }
+      a:hover { color: #fff; }
+      a:focus-visible { outline: 2px solid #e4f222; outline-offset: 3px; border-radius: 4px; }
+      code { font-family: ui-monospace, Consolas, monospace; font-size: 14px; color: #d0d6e0; }
+      .muted { font-size: 14px; }
+      hr { border: 0; border-top: 1px solid #23252a; margin: 56px 0; }
+      .lang { font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="top">
+        <a class="brand" href="./"><img src="./logo.svg" width="26" height="26" alt="">ONE</a>
+        <a class="lang" href="#de" lang="de">Deutsche Fassung</a>
+      </div>
+
+      <h1>Privacy</h1>
+      <p class="muted">Last updated: December 19, 2026</p>
+      <p>ONE is a free app made by one private person. This page explains which data the website and the app handle. Short version: no cookies, no analytics, no account, no telemetry.</p>
+
+      <h2>Who is responsible</h2>
+      <p>The person named in the <a href="./imprint.html">imprint</a> is responsible for this website and the ONE app (controller under the GDPR). You can reach them at the contact given there.</p>
+
+      <h2>The website</h2>
+      <h3>Hosting on GitHub Pages</h3>
+      <p>This website is hosted by GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA (a Microsoft company). When you open a page, your browser sends GitHub technical data such as your IP address, the page requested, the time, your browser and operating system. GitHub uses this to deliver the site and keep it secure; we can't see or influence these server logs. Legal basis: Art. 6(1)(f) GDPR (legitimate interest in a reliable, secure website). GitHub may process data in the USA; GitHub is certified under the EU-U.S. Data Privacy Framework. Details: <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a>.</p>
+      <h3>Latest version number</h3>
+      <p>To show the current version and file size, your browser asks GitHub's public API (<code>api.github.com</code>) for the latest ONE release. This sends your IP address to GitHub, nothing else. Legal basis: Art. 6(1)(f) GDPR.</p>
+      <h3>Downloads</h3>
+      <p>The download buttons lead to GitHub (<code>github.com</code> and GitHub's file servers), where ONE's setup is stored. GitHub's privacy statement applies there.</p>
+      <h3>No cookies, no tracking</h3>
+      <p>The website sets no cookies, uses no analytics or advertising tools and loads its fonts from its own server, not from Google Fonts or other font services.</p>
+
+      <h2>The ONE app</h2>
+      <h3>Data stays on your PC</h3>
+      <p>ONE has no account and sends no telemetry or usage statistics. Everything it stores stays on your PC:</p>
+      <ul>
+        <li><code>%APPDATA%\ONE</code>: settings, your sim profiles, play time and the log file</li>
+        <li><code>%LOCALAPPDATA%\ONE</code>: cached app logos and downloaded updates</li>
+      </ul>
+      <p>Uninstalling ONE removes the program; you can delete these folders yourself at any time.</p>
+      <h3>Connections the app makes</h3>
+      <ul>
+        <li><b>Update check:</b> ONE asks GitHub's API (<code>api.github.com</code>) about 20 seconds after it starts and then every 6 hours whether there is a new version, and downloads it from GitHub when you choose to install it. You can turn the check off in Settings.</li>
+        <li><b>App logos:</b> to show logos, ONE loads icons from the websites of the apps in its list, from the Steam store and, as a fallback, from Google's favicon service (<code>google.com/s2/favicons</code>). These sites receive your IP address and which logo is requested. Logos are cached on your PC, so they are not fetched again every time.</li>
+        <li><b>Downloads:</b> when you click Download, ONE fetches the installer from the publisher's website or GitHub, or opens the publisher's page in your browser.</li>
+        <li><b>Setup:</b> if the .NET 8 Desktop Runtime or Microsoft Edge WebView2 is missing, the setup downloads it from Microsoft.</li>
+      </ul>
+      <p>For these requests, the privacy policies of the respective providers apply. Legal basis: Art. 6(1)(b) and (f) GDPR (providing the features you use).</p>
+      <h3>Hardware detection</h3>
+      <p>To recommend software for your wheel or pedals, ONE reads the list of connected USB devices on your PC. This list is only used locally and written to the local log; it is never sent anywhere.</p>
+
+      <h2>Your rights</h2>
+      <p>Under the GDPR you have the right to access, rectification, erasure, restriction of processing, data portability and to object to processing based on Art. 6(1)(f). You also have the right to lodge a complaint with a data protection supervisory authority. As we store no personal data ourselves, requests about GitHub's logs are best sent to GitHub directly.</p>
+
+      <hr>
+
+      <div id="de" lang="de">
+        <h1>Datenschutzerklärung</h1>
+        <p class="muted">Stand: 19. Dezember 2026</p>
+        <p>ONE ist eine kostenlose App einer Privatperson. Hier steht, welche Daten Website und App verarbeiten. Kurz: keine Cookies, keine Analyse, kein Konto, keine Telemetrie.</p>
+
+        <h2>Verantwortlicher</h2>
+        <p>Verantwortlich im Sinne der DSGVO für diese Website und die App ONE ist die im <a href="./imprint.html">Impressum</a> genannte Person, erreichbar über die dort angegebenen Kontaktdaten.</p>
+
+        <h2>Die Website</h2>
+        <h3>Hosting bei GitHub Pages</h3>
+        <p>Diese Website wird von GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA (ein Unternehmen von Microsoft) bereitgestellt. Beim Aufruf übermittelt dein Browser technische Daten an GitHub, z. B. IP-Adresse, aufgerufene Seite, Uhrzeit, Browser und Betriebssystem. GitHub nutzt sie, um die Seite auszuliefern und abzusichern; auf diese Server-Logs haben wir keinen Zugriff. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer zuverlässigen und sicheren Website). GitHub kann Daten in den USA verarbeiten und ist unter dem EU-U.S. Data Privacy Framework zertifiziert. Mehr: <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a>.</p>
+        <h3>Aktuelle Versionsnummer</h3>
+        <p>Um Version und Dateigröße anzuzeigen, fragt dein Browser die öffentliche Schnittstelle von GitHub (<code>api.github.com</code>) nach dem neuesten Release. Dabei erhält GitHub deine IP-Adresse, sonst nichts. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.</p>
+        <h3>Downloads</h3>
+        <p>Die Download-Knöpfe führen zu GitHub (<code>github.com</code> und GitHubs Dateiserver), wo der Setup von ONE liegt. Dort gilt die Datenschutzerklärung von GitHub.</p>
+        <h3>Keine Cookies, kein Tracking</h3>
+        <p>Die Website setzt keine Cookies, nutzt keine Analyse- oder Werbedienste und lädt ihre Schriften vom eigenen Server, nicht von Google Fonts o. Ä.</p>
+
+        <h2>Die App ONE</h2>
+        <h3>Daten bleiben auf deinem PC</h3>
+        <p>ONE hat kein Konto und sendet keine Telemetrie oder Nutzungsstatistiken. Alles, was ONE speichert, bleibt auf deinem PC:</p>
+        <ul>
+          <li><code>%APPDATA%\ONE</code>: Einstellungen, Sim-Profile, Spielzeit und Logdatei</li>
+          <li><code>%LOCALAPPDATA%\ONE</code>: zwischengespeicherte App-Logos und heruntergeladene Updates</li>
+        </ul>
+        <p>Beim Deinstallieren wird das Programm entfernt; diese Ordner kannst du jederzeit selbst löschen.</p>
+        <h3>Verbindungen der App</h3>
+        <ul>
+          <li><b>Update-Prüfung:</b> ONE fragt etwa 20 Sekunden nach dem Start und danach alle 6 Stunden bei GitHub (<code>api.github.com</code>) nach einer neuen Version und lädt sie von GitHub, wenn du sie installierst. Die Prüfung lässt sich in den Einstellungen abschalten.</li>
+          <li><b>App-Logos:</b> Für die Logos lädt ONE Icons von den Websites der Apps in seiner Liste, aus dem Steam-Store und ersatzweise vom Favicon-Dienst von Google (<code>google.com/s2/favicons</code>). Diese Seiten erhalten deine IP-Adresse und welches Logo abgefragt wird. Logos werden auf deinem PC zwischengespeichert und nicht jedes Mal neu geladen.</li>
+          <li><b>Downloads:</b> Klickst du auf Download, lädt ONE den Installer von der Website des Herstellers oder von GitHub oder öffnet die Herstellerseite im Browser.</li>
+          <li><b>Setup:</b> Fehlen .NET 8 Desktop Runtime oder Microsoft Edge WebView2, lädt der Setup sie von Microsoft.</li>
+        </ul>
+        <p>Für diese Abrufe gelten die Datenschutzerklärungen der jeweiligen Anbieter. Rechtsgrundlage: Art. 6 Abs. 1 lit. b und f DSGVO (Bereitstellung der von dir genutzten Funktionen).</p>
+        <h3>Hardware-Erkennung</h3>
+        <p>Um passende Software für Lenkrad oder Pedale zu empfehlen, liest ONE die Liste der angeschlossenen USB-Geräte. Sie wird nur lokal verwendet und in die lokale Logdatei geschrieben, aber nirgendwohin gesendet.</p>
+
+        <h2>Deine Rechte</h2>
+        <p>Du hast nach der DSGVO das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit sowie auf Widerspruch gegen Verarbeitungen nach Art. 6 Abs. 1 lit. f DSGVO. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren. Da wir selbst keine personenbezogenen Daten speichern, richtest du Anfragen zu GitHubs Logs am besten direkt an GitHub.</p>
+      </div>
+
+      <p style="margin-top:56px"><a href="./">← Back to ONE</a></p>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- lets the project build on Linux/CI too; it only runs on Windows -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>One</RootNamespace>
+    <AssemblyName>ONE</AssemblyName>
+    <Product>ONE</Product>
+    <Version>1.11.2</Version>
+    <!-- no IntelliSense XML files from packages next to ONE.exe -->
+    <AllowedReferenceRelatedFileExtensions>.pdb</AllowedReferenceRelatedFileExtensions>
+    <ApplicationIcon>Assets\one.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\one.ico" />
+    <Resource Include="Assets\titlebar-logo.png" />
+    <!-- Logos for catalog entries whose website has none (file name = catalog id). -->
+    <EmbeddedResource Include="Assets\logos\*.png" LogicalName="logos/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+  </ItemGroup>
+  <!-- The web UI (src/One.Web) is built with npm and embedded into ONE.exe. -->
+  <PropertyGroup>
+    <WebUiDir>$(MSBuildThisFileDirectory)..\One.Web\</WebUiDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(WebUiDir)dist\**\*" LogicalName="ui/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <Target Name="BuildWebUi" BeforeTargets="BeforeBuild" Condition="!Exists('$(WebUiDir)dist\index.html')">
+    <Exec Command="npm ci &amp;&amp; npm run build" WorkingDirectory="$(WebUiDir)" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(WebUiDir)dist\**\*" LogicalName="ui/%(RecursiveDir)%(Filename)%(Extension)" />
+    </ItemGroup>
+  </Target>
+  <ItemGroup>
+    <ProjectReference Include="..\One.Core\One.Core.csproj" />
+  </ItemGroup>
+</Project>

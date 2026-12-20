@@ -1,0 +1,386 @@
+{
+ "sims": [
+  {
+   "id": "iracing",
+   "name": "iRacing"
+  },
+  {
+   "id": "acc",
+   "name": "Assetto Corsa Competizione"
+  },
+  {
+   "id": "ac",
+   "name": "Assetto Corsa"
+  },
+  {
+   "id": "lmu",
+   "name": "Le Mans Ultimate"
+  },
+  {
+   "id": "rf2",
+   "name": "rFactor 2"
+  },
+  {
+   "id": "r3e",
+   "name": "RaceRoom Racing Experience"
+  },
+  {
+   "id": "ams2",
+   "name": "Automobilista 2"
+  },
+  {
+   "id": "f124",
+   "name": "F1 24"
+  },
+  {
+   "id": "f125",
+   "name": "F1 25"
+  },
+  {
+   "id": "acrally",
+   "name": "Assetto Corsa Rally"
+  },
+  {
+   "id": "acevo",
+   "name": "Assetto Corsa EVO"
+  }
+ ],
+ "apps": [
+  {
+   "id": "racelab",
+   "name": "RaceLab",
+   "category": "Overlays & HUDs",
+   "kind": "app",
+   "description": "Overlays (relative, standings, delta, track map, inputs) for many sims."
+  },
+  {
+   "id": "kapps",
+   "name": "Kapps",
+   "category": "Overlays & HUDs",
+   "kind": "app",
+   "description": "Overlay suite for iRacing and more, including third-party overlays."
+  },
+  {
+   "id": "ioverlay",
+   "name": "iOverlay",
+   "category": "Overlays & HUDs",
+   "kind": "app",
+   "description": "Alternative race HUD for iRacing, multiclass tools, streaming overlays."
+  },
+  {
+   "id": "jrt",
+   "name": "JRT (Joel Real Timing)",
+   "category": "Overlays & HUDs",
+   "kind": "app",
+   "description": "Detailed timing and strategy, ideal for endurance racing."
+  },
+  {
+   "id": "edgeoverlays",
+   "name": "Edge Overlays",
+   "category": "Overlays & HUDs",
+   "kind": "app",
+   "description": "Overlays for sim racing."
+  },
+  {
+   "id": "racepulse",
+   "name": "RacePulse",
+   "category": "Overlays & HUDs",
+   "kind": "app",
+   "description": "Overlays for iRacing."
+  },
+  {
+   "id": "irdashies",
+   "name": "irDashies",
+   "category": "Overlays & HUDs",
+   "kind": "app",
+   "description": "Free, open-source overlays and dashboards for iRacing."
+  },
+  {
+   "id": "sdkgaming",
+   "name": "SDK Gaming",
+   "category": "Overlays & HUDs",
+   "kind": "app",
+   "description": "Broadcast-quality iRacing overlays, live timing, live HUD and streamer app."
+  },
+  {
+   "id": "garage61",
+   "name": "Garage 61",
+   "category": "Telemetry & Coaching",
+   "kind": "app",
+   "description": "Telemetry, compare with faster drivers, share setups and data with your team."
+  },
+  {
+   "id": "coachdave",
+   "name": "Coach Dave Delta",
+   "category": "Telemetry & Coaching",
+   "kind": "app",
+   "description": "Setups (auto-install), telemetry, coaching tips, reference laps."
+  },
+  {
+   "id": "tracktitan",
+   "name": "Track Titan",
+   "category": "Telemetry & Coaching",
+   "kind": "app",
+   "description": "AI coaching based on your telemetry."
+  },
+  {
+   "id": "vrs",
+   "name": "VRS (Virtual Racing School)",
+   "category": "Telemetry & Coaching",
+   "kind": "app",
+   "description": "Telemetry, reference laps, coaching (mainly iRacing)."
+  },
+  {
+   "id": "trophi",
+   "name": "Trophi.ai",
+   "category": "Telemetry & Coaching",
+   "kind": "app",
+   "description": "AI coaching for sim racing."
+  },
+  {
+   "id": "motec",
+   "name": "MoTeC i2 Pro",
+   "category": "Telemetry & Coaching",
+   "kind": "app",
+   "description": "Professional telemetry software."
+  },
+  {
+   "id": "srt",
+   "name": "Sim Racing Telemetry (SRT)",
+   "category": "Telemetry & Coaching",
+   "kind": "app",
+   "description": "Telemetry for F1, ACC and more, consoles too."
+  },
+  {
+   "id": "tradingpaints",
+   "name": "Trading Paints",
+   "category": "Liveries",
+   "kind": "app",
+   "description": "Your own and other drivers' liveries in iRacing (and other sims)."
+  },
+  {
+   "id": "simhub",
+   "name": "SimHub",
+   "category": "Dashboards & Hardware",
+   "kind": "app",
+   "description": "Dashboards, shift LEDs, bass shakers, wind, overlays."
+  },
+  {
+   "id": "irffb",
+   "name": "iRFFB",
+   "category": "Dashboards & Hardware",
+   "kind": "app",
+   "description": "Better force feedback in iRacing."
+  },
+  {
+   "id": "fanatec",
+   "name": "Fanatec App",
+   "category": "Dashboards & Hardware",
+   "kind": "app",
+   "description": "Software for Fanatec hardware."
+  },
+  {
+   "id": "moza",
+   "name": "Moza Pit House",
+   "category": "Dashboards & Hardware",
+   "kind": "app",
+   "description": "Software for Moza hardware."
+  },
+  {
+   "id": "simucube",
+   "name": "Simucube Tuner",
+   "category": "Dashboards & Hardware",
+   "kind": "app",
+   "description": "Software for Simucube wheelbases."
+  },
+  {
+   "id": "simagic",
+   "name": "Simagic SimPro Manager",
+   "category": "Dashboards & Hardware",
+   "kind": "app",
+   "description": "Software for Simagic hardware."
+  },
+  {
+   "id": "logitech",
+   "name": "Logitech G HUB",
+   "category": "Dashboards & Hardware",
+   "kind": "app",
+   "description": "Software and drivers for Logitech wheels and pedals (G29, G920, G923, PRO)."
+  },
+  {
+   "id": "thrustmaster",
+   "name": "Thrustmaster Force Feedback Driver",
+   "category": "Dashboards & Hardware",
+   "kind": "app",
+   "description": "Driver package and control panel for Thrustmaster racing wheels."
+  },
+  {
+   "id": "heusinkveld",
+   "name": "Heusinkveld SmartControl",
+   "category": "Dashboards & Hardware",
+   "kind": "app",
+   "description": "Calibration and pedal maps for Heusinkveld pedals and handbrakes."
+  },
+  {
+   "id": "simlab",
+   "name": "Sim-Lab RaceDirector",
+   "category": "Dashboards & Hardware",
+   "kind": "app",
+   "description": "Software for Sim-Lab pedals (XP1) and other Sim-Lab hardware."
+  },
+  {
+   "id": "dcsimracing",
+   "name": "DC Pedals Calibration (RS)",
+   "category": "Dashboards & Hardware",
+   "kind": "app",
+   "description": "Calibration software for DC Simracing RS pedals."
+  },
+  {
+   "id": "conspit",
+   "name": "Conspit Link",
+   "category": "Dashboards & Hardware",
+   "kind": "app",
+   "description": "Software for Conspit wheel bases, wheels and pedals."
+  },
+  {
+   "id": "cubecontrols",
+   "name": "Cube Controls Software",
+   "category": "Dashboards & Hardware",
+   "kind": "app",
+   "description": "Configuration and firmware updates for Cube Controls wheels and button boxes."
+  },
+  {
+   "id": "vnm",
+   "name": "VNM SimCenter",
+   "category": "Dashboards & Hardware",
+   "kind": "app",
+   "description": "Settings and firmware for VNM wheel bases, wheels and pedals."
+  },
+  {
+   "id": "srs",
+   "name": "SimRacingStudio",
+   "category": "Dashboards & Hardware",
+   "kind": "app",
+   "description": "Motion rigs, wind, shakers."
+  },
+  {
+   "id": "simfeedback",
+   "name": "SimFeedback",
+   "category": "Dashboards & Hardware",
+   "kind": "app",
+   "description": "Controls motion rigs."
+  },
+  {
+   "id": "openkneeboard",
+   "name": "OpenKneeboard",
+   "category": "Dashboards & Hardware",
+   "kind": "app",
+   "description": "Notes and maps in VR."
+  },
+  {
+   "id": "openxrtoolkit",
+   "name": "OpenXR Toolkit",
+   "category": "Dashboards & Hardware",
+   "kind": "mod",
+   "description": "Performance and image tuning for VR (runs as an add-on, not as its own app)."
+  },
+  {
+   "id": "crewchief",
+   "name": "Crew Chief",
+   "category": "Spotter & Race Engineer",
+   "kind": "app",
+   "description": "Free voice spotter and race engineer (fuel, tyres, gaps)."
+  },
+  {
+   "id": "simgrid",
+   "name": "SimGrid",
+   "category": "Leagues, Races & Stats",
+   "kind": "web",
+   "description": "Organised races and championships (ACC, LMU and more)."
+  },
+  {
+   "id": "iraceplan",
+   "name": "iRacePlan",
+   "category": "Leagues, Races & Stats",
+   "kind": "web",
+   "description": "iRacing companion: season schedule, timeline and stint planner."
+  },
+  {
+   "id": "lfm",
+   "name": "LFM (Low Fuel Motorsport)",
+   "category": "Leagues, Races & Stats",
+   "kind": "web",
+   "description": "Ranked races for ACC and other sims."
+  },
+  {
+   "id": "coachdaveacademy",
+   "name": "Coach Dave Academy",
+   "category": "Setup Shops",
+   "kind": "web",
+   "description": "Setups and coaching."
+  },
+  {
+   "id": "gridandgo",
+   "name": "Grid and Go",
+   "category": "Setup Shops",
+   "kind": "web",
+   "description": "Setups."
+  },
+  {
+   "id": "hymo",
+   "name": "HYMO Auto Installer",
+   "category": "Setup Shops",
+   "kind": "app",
+   "description": "Hymo Setups: installs purchased setups automatically."
+  },
+  {
+   "id": "gosetups",
+   "name": "GO Setups (GO Fast app)",
+   "category": "Setup Shops",
+   "kind": "app",
+   "description": "GO Fast app: installs GO setups automatically, telemetry and race engineer."
+  },
+  {
+   "id": "p1doks",
+   "name": "P1Doks",
+   "category": "Setup Shops",
+   "kind": "app",
+   "description": "iRacing setups, coaching videos and overlays; the SetupSync app installs setups automatically."
+  },
+  {
+   "id": "vrssetups",
+   "name": "VRS Setups",
+   "category": "Setup Shops",
+   "kind": "web",
+   "description": "Setups and data packs."
+  },
+  {
+   "id": "resizeraccoon",
+   "name": "Resize Raccoon",
+   "category": "Sim-specific Tools",
+   "kind": "app",
+   "description": "Resizes and moves game windows automatically, e.g. for triple screens."
+  },
+  {
+   "id": "evoforge",
+   "name": "EvoForge",
+   "category": "Sim-specific Tools",
+   "kind": "app",
+   "description": "Mod manager for Assetto Corsa EVO: install and manage cars, tracks and liveries."
+  },
+  {
+   "id": "contentmanager",
+   "name": "Content Manager",
+   "category": "Sim-specific Tools",
+   "kind": "app",
+   "description": "Launcher and mod manager for Assetto Corsa."
+  },
+  {
+   "id": "lmuresults",
+   "name": "LMU Results Companion",
+   "category": "Sim-specific Tools",
+   "kind": "app",
+   "description": "Results tool for Le Mans Ultimate."
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+<Application x:Class="One.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnExplicitShutdown">
+    <!-- The interface itself is the web UI in src/One.Web (React + shadcn/ui), shown in MainWindow. -->
+</Application>

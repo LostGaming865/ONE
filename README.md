@@ -88,7 +88,7 @@ Like Steam, ONE tracks how long you play each sim: total hours, the last two wee
 ## FAQ
 
 **Is ONE free?**
-Yes. Free to download and use, with no account, no ads and no tracking.
+Yes. Free to download and use, with no account, no ads and no tracking. It's also open source, so you can read every line.
 
 **My browser or Windows warns about ONE-Setup.exe. Is that normal?**
 Yes. ONE isn't code-signed yet. If your browser says the file isn't commonly downloaded, choose **Keep**. If Windows shows “Windows protected your PC”, click **More info**, then **Run anyway**. The setup always comes from this repository's [releases](https://github.com/LostGaming865/ONE/releases).
@@ -114,8 +114,12 @@ An independent sim racer. ONE was built with the help of AI: its code was writte
 **Found a bug or missing an app?**
 [Open an issue](https://github.com/LostGaming865/ONE/issues). Attaching your log (`%APPDATA%\ONE\one.log`) helps a lot.
 
+## Open source
+
+ONE is open source under the [GNU GPL v3](LICENSE). Every line of code is in this repository, so you can check exactly what ONE does on your PC (start with [BUILDING.md](BUILDING.md), section “What ONE does on your PC”) and build it yourself. Pull requests and new apps for the catalog (`src/One.Core/Data/catalog.json`) are welcome.
+
 ## Legal
 
-ONE is free software under the [ONE Freeware License](LICENSE.txt), provided as is. [Privacy policy](https://lostgaming865.github.io/ONE/privacy.html).
+ONE is free software under the [GNU General Public License v3.0](LICENSE), provided as is, without warranty. App logos in `src/One/Assets/logos` belong to their owners and are not covered by the GPL. [Privacy policy](https://lostgaming865.github.io/ONE/privacy.html).
 
 ONE is an independent project and not affiliated with or endorsed by any of the sims, apps or hardware makers named here. All product names, logos and trademarks belong to their respective owners.
