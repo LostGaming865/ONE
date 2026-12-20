@@ -33,6 +33,8 @@ Pick the apps for each sim once. ONE notices when the sim starts, opens your app
 ### Finds what's already on your PC
 ONE looks through Steam, install folders, the Start menu and the Windows app list and recognizes 11 sims and 48 sim racing apps. Anything else you add by picking its .exe. Launch any sim from ONE (Steam sims start through Steam).
 
+On **Detected apps** you also choose which apps start with Windows: one switch per app, the same on/off as Task Manager's startup apps, so nothing is deleted.
+
 **Sims:** iRacing, Assetto Corsa Competizione, Assetto Corsa, Le Mans Ultimate, rFactor 2, RaceRoom Racing Experience, Automobilista 2, F1 24, F1 25, Assetto Corsa Rally, Assetto Corsa EVO, and any other game you add yourself.
 
 ### Every tool, one click away
@@ -64,8 +66,8 @@ Like Steam, ONE tracks how long you play each sim: total hours, the last two wee
 <details>
 <summary><b>More screenshots</b></summary>
 
-<img src=".github/images/apps-1280.webp" alt="Detected apps page" width="900">
-<img src=".github/images/downloads-1280.webp" alt="Downloads page" width="900">
+<img src=".github/images/apps-1280.webp" alt="Detected apps page with a Windows autostart switch for every app" width="900">
+<img src=".github/images/downloads-1280.webp" alt="Downloads page: every button opens the publisher's website" width="900">
 <img src=".github/images/settings-1280.webp" alt="Settings page" width="900">
 </details>
 
@@ -111,7 +113,7 @@ Settings, play time and the log are in `%APPDATA%\ONE`. Uninstall ONE in Windows
 An independent sim racer. ONE was built with the help of AI: its code was written together with Claude, an AI assistant by Anthropic, and tested on a real sim racing PC.
 
 **Found a bug or missing an app?**
-[Open an issue](https://github.com/LostGaming865/ONE/issues). Attaching your log (`%APPDATA%\ONE\one.log`) helps a lot.
+[Open an issue](https://github.com/LostGaming865/ONE/issues/new/choose). Attaching your log (`%APPDATA%\ONE\one.log`) helps a lot.
 
 ## Open source
 

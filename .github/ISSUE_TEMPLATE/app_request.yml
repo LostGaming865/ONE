@@ -1,0 +1,39 @@
+name: Add an app or sim
+description: ONE doesn't know or doesn't find a sim racing app or sim.
+labels: [catalog]
+body:
+  - type: markdown
+    attributes:
+      value: ONE's list of sims and apps is in [`src/One.Core/Data/catalog.json`](https://github.com/LostGaming865/ONE/blob/main/src/One.Core/Data/catalog.json). Pull requests are welcome too.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it about?
+      options:
+        - A new app or sim for the list
+        - ONE doesn't find an app or sim that is installed
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      placeholder: RaceLab
+    validations:
+      required: true
+  - type: input
+    id: website
+    attributes:
+      label: Official website or download page
+      placeholder: https://racelab.app
+  - type: input
+    id: path
+    attributes:
+      label: Where it is installed on your PC
+      description: The folder with the app's .exe. Helps ONE find it. Replace your user name with `<user>` if you like.
+      placeholder: C:\Users\<user>\AppData\Local\racelabapps\RacelabApps.exe
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: Which sims it is for, whether it needs admin rights, whether it starts other programs, …

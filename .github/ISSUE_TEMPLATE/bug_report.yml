@@ -1,0 +1,45 @@
+name: Bug report
+description: Something in ONE doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping make ONE better. Please check the [open issues](https://github.com/LostGaming865/ONE/issues) first, maybe someone already reported it.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did ONE do instead?
+      placeholder: I started iRacing, but Garage 61 didn't start.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ONE version
+      description: Shown at the top of the sidebar, e.g. v1.13.1.
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+  - type: input
+    id: sim
+    attributes:
+      label: Sim and apps involved
+      placeholder: iRacing, Garage 61, SimHub
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        The log helps a lot. Open it in ONE (sidebar → Log), or find `one.log` in `%APPDATA%\ONE`.
+        Copy the lines around the problem. Remove anything you don't want to share, e.g. your Windows user name in paths.
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Optional. Drag images here.
