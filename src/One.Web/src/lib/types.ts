@@ -36,6 +36,19 @@ export interface ProfileApp {
   icon?: string | null;
 }
 
+/** The app's "start with Windows" entries (Run keys, Startup folders), as Task Manager's Startup apps tab shows them. */
+export interface AutostartState {
+  enabled: boolean;
+  /** The app has an autostart entry at all (on or off). */
+  found: boolean;
+  /** One of its entries is for all users: changing it asks for admin rights once. */
+  needsAdmin: boolean;
+  /** The only entry is the one ONE added. */
+  addedByOne: boolean;
+  /** Where the entries are, e.g. "Run key (this user)". */
+  where: string[];
+}
+
 export interface DetectedApp {
   catalogId: string;
   name: string;
@@ -43,6 +56,7 @@ export interface DetectedApp {
   exePath: string;
   source: string;
   icon?: string | null;
+  autostart?: AutostartState | null;
 }
 
 export interface DownloadApp {

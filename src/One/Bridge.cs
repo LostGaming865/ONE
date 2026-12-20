@@ -108,6 +108,25 @@ public sealed class Bridge
         };
     }
 
+    private object AutostartOf(DetectedAppItem d)
+    {
+        var st = _app.AppAutostart.StatusFor(d.ExePath, d.ProcessNames);
+        return new
+        {
+            st.Enabled,
+            Found = st.Entries.Count > 0,
+            st.NeedsAdmin,
+            st.AddedByOne,
+            Where = st.Entries.Select(e => e.Location switch
+            {
+                StartupLocation.UserRun => StartupApps.IsOwn(e) ? "added by ONE" : "Run key (this user)",
+                StartupLocation.MachineRun or StartupLocation.MachineRun32 => "Run key (all users)",
+                StartupLocation.UserStartupFolder => "Startup folder (this user)",
+                _ => "Startup folder (all users)",
+            }).Distinct().ToArray(),
+        };
+    }
+
     private object BuildState()
     {
         Dictionary<string, object[]> profiles;
@@ -159,6 +178,7 @@ public sealed class Bridge
                 d.ExePath,
                 d.Source,
                 Icon = _app.WebIcons.Url(d.CatalogId) ?? IconCache.DataUrl(d.ExePath),
+                Autostart = AutostartOf(d),
             }),
             Downloads = _app.Downloads.Select(d => new
             {
@@ -254,6 +274,14 @@ public sealed class Bridge
 
             case "toggleElevated":
                 await ToggleElevated(Str(p, "exePath"));
+                return null;
+
+            case "setAutostart":
+                await SetAutostart(Str(p, "catalogId"), p.GetProperty("on").GetBoolean());
+                return null;
+
+            case "refreshAutostart":
+                await Task.Run(_app.RefreshStartup);
                 return null;
 
             case "toggleTest":
@@ -426,6 +454,30 @@ public sealed class Bridge
         }
         foreach (var e in entries) e.RunElevated = turnOn;
         _app.SaveSettings();
+    }
+
+    /// <summary>The "Start with Windows" switch of a detected app (see <see cref="StartupApps"/>).</summary>
+    private async Task SetAutostart(string catalogId, bool on)
+    {
+        var app = _app.DetectedApps.FirstOrDefault(d => d.CatalogId == catalogId)
+                  ?? throw new InvalidOperationException("App not found.");
+        try
+        {
+            // An entry for all users shows a UAC prompt, which blocks: wait for it off the UI thread.
+            var done = await Task.Run(() => _app.AppAutostart.Set(app.Name, app.ExePath, app.Arguments, app.ProcessNames, on));
+            if (done) _app.AddLog(on ? $"{app.Name} now starts with Windows." : $"{app.Name} no longer starts with Windows.");
+        }
+        catch (Exception e)
+        {
+            await Task.Run(_app.RefreshStartup);
+            MessageBox.Show(_owner, $"Could not change the autostart of {app.Name}: {e.Message}", "ONE");
+            throw;
+        }
+        finally
+        {
+            // The switch shows ONE's state again once the answer arrives, so send the state first.
+            PushState();
+        }
     }
 
     private async Task ToggleTest(string simId)

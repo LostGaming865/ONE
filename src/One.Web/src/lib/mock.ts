@@ -26,8 +26,10 @@ let state: OneState = {
     ],
   },
   detected: [
-    { catalogId: "garage61", name: "Garage 61", category: "Telemetry & Coaching", exePath: "C:\\Users\\Racer\\AppData\\Roaming\\garage61-install\\garage61-launcher.exe", source: "Start menu" },
-    { catalogId: "tradingpaints", name: "Trading Paints", category: "Liveries", exePath: "C:\\Program Files (x86)\\Rhinode LLC\\Trading Paints\\Trading Paints.exe", source: "Install folder" },
+    { catalogId: "garage61", name: "Garage 61", category: "Telemetry & Coaching", exePath: "C:\\Users\\Racer\\AppData\\Roaming\\garage61-install\\garage61-launcher.exe", source: "Start menu",
+      autostart: { enabled: true, found: true, needsAdmin: false, addedByOne: false, where: ["Run key (this user)"] } },
+    { catalogId: "tradingpaints", name: "Trading Paints", category: "Liveries", exePath: "C:\\Program Files (x86)\\Rhinode LLC\\Trading Paints\\Trading Paints.exe", source: "Install folder",
+      autostart: { enabled: false, found: true, needsAdmin: true, addedByOne: false, where: ["Run key (all users)"] } },
     { catalogId: "hymo", name: "HYMO Auto Installer", category: "Setup Shops", exePath: "C:\\Users\\Racer\\AppData\\Local\\HYMO Auto Installer\\HYMO_Auto_Installer.exe", source: "Start menu" },
   ],
   downloads: [
@@ -77,6 +79,23 @@ export async function mockCall(method: string, params: Record<string, unknown>, 
     case "setSettings":
       update({ settings: { ...state.settings, ...(params as Partial<OneState["settings"]>) } });
       break;
+    case "setAutostart": {
+      const on = params.on as boolean;
+      update({
+        detected: state.detected.map((d) => {
+          if (d.catalogId !== params.catalogId) return d;
+          const a = d.autostart ?? { enabled: false, found: false, needsAdmin: false, addedByOne: false, where: [] };
+          // Like ONE: an app's own entry is switched; without one, ONE adds (and later removes) its own.
+          const next = a.found && !a.addedByOne ? { ...a, enabled: on }
+            : on ? { enabled: true, found: true, needsAdmin: false, addedByOne: true, where: ["added by ONE"] }
+            : { enabled: false, found: false, needsAdmin: false, addedByOne: false, where: [] };
+          return { ...d, autostart: next };
+        }),
+        log: log(`${state.detected.find((d) => d.catalogId === params.catalogId)?.name} ${on ? "now starts" : "no longer starts"} with Windows.`),
+      });
+      await wait(60); // ONE pushes the new state before it answers
+      break;
+    }
     case "toggleElevated": {
       const exe = params.exePath as string;
       const profiles = Object.fromEntries(Object.entries(state.profiles).map(([k, list]) =>

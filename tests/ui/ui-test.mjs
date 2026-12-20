@@ -153,6 +153,29 @@ for (const [label, expect] of [["Detected apps", "HYMO"], ["Downloads", "Recomme
   await page.screenshot({ path: `${SHOTS}/ui-${label.toLowerCase().replace(/ /g, "-")}.png` });
 }
 
+// ---- Detected apps: Windows autostart switch per app
+await clickText("aside nav button", "Detected apps");
+await sleep(250);
+const auto0 = await switches();
+ok("Every detected app has an autostart switch showing Windows' state", auto0.join(",") === "checked,unchecked,unchecked", auto0.join(","));
+await page.evaluate(() => document.querySelectorAll("main button[role=switch]").forEach((b) => b.click()));
+await sleep(20);
+const autoBusy = await page.$$eval("main button[role=switch]", (els) => els.map((e) => e.disabled));
+ok("Autostart switch is disabled while ONE changes it", autoBusy.every(Boolean), autoBusy.join(","));
+await sleep(400);
+const auto1 = await switches();
+ok("Autostart switches flip", auto1.join(",") === "unchecked,checked,checked", auto1.join(","));
+const hymoRow = (await page.$$("main button[role=switch]"))[2];
+await hymoRow.hover();
+await sleep(700);
+const autoTip = await page.evaluate(() => document.querySelector("[role=tooltip]")?.innerText ?? "");
+ok("Autostart tooltip says ONE added the entry", autoTip.includes("added by ONE"), JSON.stringify(autoTip));
+await page.mouse.move(600, 400);
+await page.screenshot({ path: `${SHOTS}/ui-detected-autostart.png` });
+await page.evaluate(() => document.querySelectorAll("main button[role=switch]")[2].click());
+await sleep(400);
+ok("Turning ONE's own entry off removes it", (await switches())[2] === "unchecked");
+
 // ---- Downloads: no double downloads
 await clickText("aside nav button", "Downloads");
 await sleep(200);

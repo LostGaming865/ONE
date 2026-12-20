@@ -40,6 +40,8 @@ public partial class App : Application
     public ObservableCollection<DetectedAppItem> DetectedApps { get; } = new();
     public ObservableCollection<DownloadItem> Downloads { get; } = new();
     public ObservableCollection<LogLine> Log { get; } = new();
+    /// <summary>The per-app "Start with Windows" switches on the Detected apps page.</summary>
+    public StartupApps AppAutostart { get; } = new(new StartupRegistry());
 
     public bool IsScanning { get; private set; }
 
@@ -433,6 +435,7 @@ public partial class App : Application
     {
         var scanner = new Scanner(Catalog, new WindowsProbe());
         var (sims, apps) = await Task.Run(() => (scanner.FindSims(), scanner.FindApps()));
+        await Task.Run(RefreshStartup);
 
         var running = Watcher.RunningSimIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
         Sims.Clear();
@@ -491,6 +494,13 @@ public partial class App : Application
             d.Recommended = recommended.GetValueOrDefault(d.App.Id);
         }
         AddLog($"Found {sims.Count} sims and {apps.Count} sim racing apps.");
+    }
+
+    /// <summary>Reads the Windows autostart entries again. Never fails: the switches just show "off".</summary>
+    public void RefreshStartup()
+    {
+        try { AppAutostart.Refresh(); }
+        catch (Exception e) { AddLog("Could not read the Windows autostart entries: " + e.Message); }
     }
 
     /// <summary>Hardware apps that fit the wheel and pedals plugged in right now.</summary>

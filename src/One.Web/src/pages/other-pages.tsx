@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Check, Download, ExternalLink, FolderOpen, Search, Sparkles } from "lucide-react";
 import { AppIcon } from "@/components/app-icon";
 import { Page, PageHeader } from "@/components/page";
@@ -10,34 +11,75 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { call } from "@/lib/bridge";
 import { useSaving } from "@/lib/use-saving";
 import { UpdateSettings } from "@/components/update";
-import type { AppSettings, DetectedApp, DownloadApp, LogLine, UpdateState } from "@/lib/types";
+import type { AppSettings, AutostartState, DetectedApp, DownloadApp, LogLine, UpdateState } from "@/lib/types";
 
 export function AppsPage({ detected }: { detected: DetectedApp[] }) {
+  // Autostart can change outside ONE (Task Manager, the app's own settings): read it again when the page opens.
+  useEffect(() => { call("refreshAutostart").catch(() => {}); }, []);
   return (
     <Page>
       <PageHeader title="Detected apps"
-                  description="ONE found these sim racing apps on your PC. Add them to any sim with “Add app”." />
+                  description="ONE found these sim racing apps on your PC. Add them to any sim with “Add app”, and choose which ones start with Windows." />
       <Card>
         {detected.length === 0 && <div className="px-5 py-14 text-center text-sm text-fog">No sim racing apps found yet.</div>}
-        {detected.map((d, i) => (
-          <div key={d.catalogId} className={`flex items-center gap-3 px-5 py-2.5 ${i > 0 ? "border-t border-graphite" : ""}`}>
-            <AppIcon name={d.name} icon={d.icon} />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 text-sm font-medium text-paper">{d.name}<Badge variant="secondary">{d.category}</Badge></div>
-              <div className="truncate font-mono text-2xs text-ash" title={d.exePath}>{d.exePath} · {d.source}</div>
-            </div>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon-sm" className="text-fog" onClick={() => call("showInFolder", { path: d.exePath })}>
-                  <FolderOpen />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Show in Explorer</TooltipContent>
-            </Tooltip>
+        {detected.length > 0 && (
+          <div className="flex items-center gap-3 px-5 py-2 text-xs text-ash">
+            <span className="flex-1">App</span>
+            <span className="w-[54px] text-center leading-tight">Windows<br />autostart</span>
+            <span className="w-7" />
           </div>
-        ))}
+        )}
+        {detected.map((d) => <DetectedRow key={d.catalogId} d={d} />)}
       </Card>
     </Page>
+  );
+}
+
+function autostartHint(a: AutostartState | null | undefined, name: string) {
+  const where = a?.where.length ? ` (${a.where.join(", ")})` : "";
+  const admin = a?.needsAdmin ? " Changing it asks for admin rights once." : "";
+  if (!a?.found) return `${name} doesn't start with Windows. Turn on and ONE adds it to your Windows autostart.`;
+  if (a.addedByOne) return a.enabled
+    ? `${name} starts with Windows (added by ONE). Turn off and ONE removes it again.`
+    : `ONE's autostart entry for ${name} is turned off in Task Manager. Turn on to allow it again.`;
+  return a.enabled
+    ? `${name} starts with Windows${where}. Turning it off works like Task Manager: nothing is deleted.${admin}`
+    : `${name}'s autostart is turned off${where}. Turn on to allow it again.${admin}`;
+}
+
+function DetectedRow({ d }: { d: DetectedApp }) {
+  // While ONE switches it (maybe behind an admin prompt), show the new position; afterwards ONE's answer counts,
+  // so a "No" in the admin prompt flips the switch back.
+  const [busy, setBusy] = useState<boolean | null>(null);
+  const on = busy ?? d.autostart?.enabled ?? false;
+  const toggle = (next: boolean) => {
+    setBusy(next);
+    call("setAutostart", { catalogId: d.catalogId, on: next }).catch(() => {}).finally(() => setBusy(null));
+  };
+  return (
+    <div className="flex items-center gap-3 border-t border-graphite px-5 py-2.5">
+      <AppIcon name={d.name} icon={d.icon} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2 text-sm font-medium text-paper">{d.name}<Badge variant="secondary">{d.category}</Badge></div>
+        <div className="truncate font-mono text-2xs text-ash" title={d.exePath}>{d.exePath} · {d.source}</div>
+      </div>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="inline-flex">
+            <Switch checked={on} disabled={busy !== null} aria-label={`Start ${d.name} with Windows`} onCheckedChange={toggle} />
+          </span>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-xs">{autostartHint(d.autostart, d.name)}</TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button variant="ghost" size="icon-sm" className="text-fog" onClick={() => call("showInFolder", { path: d.exePath })}>
+            <FolderOpen />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Show in Explorer</TooltipContent>
+      </Tooltip>
+    </div>
   );
 }
 
