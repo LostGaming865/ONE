@@ -99,6 +99,18 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
     a: "Yes. ONE is free to download and use, with no account, no ads and no tracking.",
   },
   {
+    q: "Is ONE open source?",
+    a: (
+      <>
+        Yes, under the GPL-3.0. The full code is{" "}
+        <a className="text-mist underline decoration-smoke underline-offset-4 hover:text-paper" href={REPO_URL}>
+          on GitHub
+        </a>
+        , so anyone can check what ONE does on your PC and build it themselves.
+      </>
+    ),
+  },
+  {
     q: "My browser or Windows warns about ONE-Setup.exe. Is that normal?",
     a: (
       <>
@@ -234,7 +246,7 @@ export function Footer({ release }: { release: Release }) {
             </a>
           </li>
           <li><a className="hover:text-paper" href="./privacy.html">Privacy</a></li>
-          <li><a className="hover:text-paper" href={`${REPO_URL}/blob/main/LICENSE.txt`}>License</a></li>
+          <li><a className="hover:text-paper" href={`${REPO_URL}/blob/main/LICENSE`}>License (GPL-3.0)</a></li>
         </ul>
       </div>
       <p className="mb-12 mt-10 max-w-[820px] text-[12px] leading-relaxed text-fog">
