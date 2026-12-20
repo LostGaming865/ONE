@@ -43,20 +43,10 @@ public sealed class CatalogApp
     public CatalogKind Kind { get; set; } = CatalogKind.App;
     /// <summary>Official website or download page. Empty means "search the web for it".</summary>
     public string? Website { get; set; }
-    /// <summary>Optional direct installer link from the publisher.</summary>
-    public string? InstallerUrl { get; set; }
-    /// <summary>GitHub "owner/repo" whose newest release holds the installer.</summary>
+    /// <summary>GitHub "owner/repo" whose releases page is the download page, when there is no other.</summary>
     public string? GithubRepo { get; set; }
-    /// <summary>Page with the installer link, when it is not the website's home page.</summary>
+    /// <summary>The publisher's download page, when it is not the website's home page.</summary>
     public string? DownloadPage { get; set; }
-    /// <summary>Optional regex the installer link must match (e.g. to pick the right file of a release).</summary>
-    public string? AssetPattern { get; set; }
-
-    /// <summary>True when ONE can try to download an installer for this app.</summary>
-    [JsonIgnore]
-    public bool CanDownload => Kind != CatalogKind.Web &&
-        (!string.IsNullOrWhiteSpace(InstallerUrl) || !string.IsNullOrWhiteSpace(GithubRepo) ||
-         !string.IsNullOrWhiteSpace(DownloadPage) || !string.IsNullOrWhiteSpace(Website));
     public List<string> UninstallNames { get; set; } = new();
     public List<string> ExeNames { get; set; } = new();
 
@@ -84,8 +74,13 @@ public sealed class CatalogApp
     public int? SteamAppId { get; set; }
 
     [JsonIgnore]
+    /// <summary>
+    /// Where the Download button leads: the publisher's download page, else its website, else the GitHub
+    /// releases page, else a web search. ONE only opens this page; it never downloads installers itself.
+    /// </summary>
     public string DownloadPageOrSearch => !string.IsNullOrWhiteSpace(DownloadPage) ? DownloadPage!
         : !string.IsNullOrWhiteSpace(Website) ? Website!
+        : !string.IsNullOrWhiteSpace(GithubRepo) ? $"https://github.com/{GithubRepo}/releases/latest"
         : "https://www.google.com/search?q=" + Uri.EscapeDataString(Name + " sim racing download");
 }
 

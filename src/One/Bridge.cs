@@ -32,7 +32,6 @@ public sealed class Bridge
 
     private readonly App _app;
     private readonly Window _owner;
-    private readonly Downloader _downloader = new(KnownFolders.Downloads());
     private readonly DispatcherTimer _debounce;
     private Action<string>? _post;
 
@@ -189,7 +188,7 @@ public sealed class Bridge
                 Kind = d.App.Kind.ToString().ToLowerInvariant(),
                 d.IsInstalled,
                 d.ButtonText,
-                d.Progress,
+                Url = d.App.DownloadPageOrSearch,
                 d.Recommended,
                 Icon = _app.WebIcons.Url(d.App.Id) ?? IconCache.DataUrl(d.ExePath),
             }),
@@ -293,7 +292,7 @@ public sealed class Bridge
                 return null;
 
             case "openDownload":
-                await OpenDownload(Str(p, "id"));
+                OpenDownload(Str(p, "id"));
                 return null;
 
             case "showInFolder":
@@ -514,76 +513,16 @@ public sealed class Bridge
         await _app.RescanAsync();
     }
 
-    private async Task OpenDownload(string id)
+    /// <summary>
+    /// Opens the publisher's own download page in the browser. ONE never downloads or runs an
+    /// installer itself: the user gets it from the publisher, where they can see what they install.
+    /// </summary>
+    private void OpenDownload(string id)
     {
         var item = _app.Downloads.FirstOrDefault(d => d.App.Id == id) ?? throw new InvalidOperationException("Unknown app.");
-        var app = item.App;
-        if (!app.CanDownload)
-        {
-            OpenUrl(app.DownloadPageOrSearch);
-            return;
-        }
-        // A second click while it is still downloading would start the same download again.
-        if (item.Progress.Length > 0 && item.Progress != "Done") return;
-        var finished = false; // progress reports arrive late, they must not cover "Done"
-        string file;
-        try
-        {
-            item.Progress = "Finding…";
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-            var url = await new InstallerResolver(WebIconService.FetchAsync).ResolveAsync(app, cts.Token);
-            if (url == null)
-            {
-                item.Progress = "";
-                _app.AddLog($"No direct download found for {app.Name}, opening the website.");
-                OpenUrl(app.DownloadPageOrSearch);
-                return;
-            }
-            _app.AddLog($"Downloading {app.Name} from {url}");
-            item.Progress = "0%";
-            var progress = new Progress<double>(v =>
-            {
-                if (!finished) item.Progress = $"{Math.Floor(v * 100).ToString(System.Globalization.CultureInfo.InvariantCulture)}%";
-            });
-            file = await _downloader.DownloadAsync(url.AbsoluteUri, progress, CancellationToken.None);
-        }
-        catch (Exception e)
-        {
-            finished = true;
-            item.Progress = "";
-            _app.AddLog($"Download of {app.Name} failed: {e.Message}");
-            OpenUrl(app.DownloadPageOrSearch);
-            return;
-        }
-        finished = true;
-        item.Progress = "Done";
-        _app.AddLog($"{app.Name} downloaded: {file}");
-
-        // The download worked; a problem from here on (e.g. "No" in the installer's admin prompt) is no download error.
-        try
-        {
-            var archive = file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".rar", StringComparison.OrdinalIgnoreCase);
-            if (archive)
-            {
-                // An archive: show it in Explorer, the installer is inside.
-                if (MessageBox.Show(_owner, $"{app.Name} was saved to {file}. Show it in Explorer now?", "ONE",
-                        MessageBoxButton.YesNo) == MessageBoxResult.Yes)
-                    Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{file}\"") { UseShellExecute = true });
-            }
-            else if (MessageBox.Show(_owner, $"{app.Name} was saved to {file}. Start the installation now?", "ONE",
-                         MessageBoxButton.YesNo) == MessageBoxResult.Yes)
-            {
-                Process.Start(new ProcessStartInfo(file) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(file) ?? "" });
-            }
-        }
-        catch (Win32Exception e) when (e.NativeErrorCode == 1223)
-        {
-            _app.AddLog($"Installation of {app.Name} cancelled.");
-        }
-        catch (Exception e) when (e is Win32Exception or InvalidOperationException or IOException)
-        {
-            _app.AddLog($"{file} could not be opened: {e.Message}");
-        }
+        var url = item.App.DownloadPageOrSearch;
+        _app.AddLog($"Opening the download page of {item.App.Name}: {url}");
+        OpenUrl(url);
     }
 
     private static void OpenUrl(string url)

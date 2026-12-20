@@ -37,7 +37,7 @@ ONE looks through Steam, install folders, the Start menu and the Windows app lis
 **Sims:** iRacing, Assetto Corsa Competizione, Assetto Corsa, Le Mans Ultimate, rFactor 2, RaceRoom Racing Experience, Automobilista 2, F1 24, F1 25, Assetto Corsa Rally, Assetto Corsa EVO, and any other game you add yourself.
 
 ### Every tool, one click away
-The Downloads page lists the apps sim racers actually use. Plug in your wheel or pedals and ONE recommends the right software: Fanatec, Moza, Simucube, Simagic, Logitech, Thrustmaster and more. Installers come straight from the publisher, nothing is re-hosted or bundled.
+The Downloads page lists the apps sim racers actually use. Plug in your wheel or pedals and ONE recommends the right software: Fanatec, Moza, Simucube, Simagic, Logitech, Thrustmaster and more. Each button opens the publisher's own website, where you download the app yourself. ONE never downloads or bundles installers.
 
 <img src=".github/images/feature-recommended-672.webp" alt="Downloads page with software recommended for the connected hardware" width="640">
 

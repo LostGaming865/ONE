@@ -134,6 +134,23 @@ public class ScannerTests
     }
 
     [Fact]
+    public void FindsTodaysRaceLabApps()
+    {
+        // RaceLab 8 (12-2026): %LOCALAPPDATA%\racelabapps\RacelabApps.exe (launcher) + app-8.8.6\RacelabApps.exe,
+        // Start menu shortcut "Pace Engineering GmbH\RacelabApps".
+        var p = new FakeProbe();
+        p.Shortcuts.Add(new Shortcut("RacelabApps", @"C:\Users\x\AppData\Local\racelabapps\RacelabApps.exe", ""));
+        var app = Assert.Single(new Scanner(Cat, p).FindApps());
+        Assert.Equal("racelab", app.Definition.Id);
+        Assert.Equal("RacelabApps", Assert.Single(app.ProcessNames));
+
+        var q = new FakeProbe();
+        q.AddFile(@"C:\Users\x\AppData\Local\racelabapps\RacelabApps.exe");
+        q.AddFile(@"C:\Users\x\AppData\Local\racelabapps\app-8.8.6\RacelabApps.exe");
+        Assert.Equal("racelab", Assert.Single(new Scanner(Cat, q).FindApps()).Definition.Id);
+    }
+
+    [Fact]
     public void StartsSquirrelAppsThroughUpdateExe()
     {
         var p = new FakeProbe();

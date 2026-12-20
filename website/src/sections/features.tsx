@@ -213,7 +213,7 @@ export function Features() {
           title="Every tool, one click away."
           points={[
             "Plug in your wheel or pedals and ONE recommends the right software: Fanatec, Moza, Simucube, Simagic, Logitech, Thrustmaster and more",
-            "Installers come straight from the publisher, nothing is re-hosted or bundled",
+            "Buttons open the publisher’s website, ONE never downloads installers",
           ]}
           visual={
             <Shot
@@ -226,7 +226,7 @@ export function Features() {
           }
         >
           The Downloads page lists the apps sim racers actually use: overlays, telemetry, setups, spotters and hardware
-          software. Download fetches the installer from the publisher. If there is none, ONE opens the official page.
+          software. Each button opens the publisher’s own website, where you download the app yourself. ONE never downloads installers for you.
         </Feature>
 
         <Feature

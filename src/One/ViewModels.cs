@@ -69,7 +69,6 @@ public sealed class DetectedAppItem
 public sealed class DownloadItem : Observable
 {
     private bool _isInstalled;
-    private string _progress = "";
     private string? _exePath;
 
     public required CatalogApp App { get; init; }
@@ -80,15 +79,15 @@ public sealed class DownloadItem : Observable
     public string Description => App.Description;
 
     public bool IsInstalled { get => _isInstalled; set => Set(ref _isInstalled, value); }
-    public string Progress { get => _progress; set => Set(ref _progress, value); }
 
     private string? _recommended;
     /// <summary>Why this app fits the PC (e.g. "Fanatec hardware connected"), or null.</summary>
     public string? Recommended { get => _recommended; set => Set(ref _recommended, value); }
 
-    public string ButtonText => App.CanDownload ? "Download"
-        : App.Kind == CatalogKind.Web ? "Open"
-        : "Search";
+    /// <summary>Every button only opens a web page: the publisher's download page, a web service, or a search.</summary>
+    public string ButtonText => App.Kind == CatalogKind.Web ? "Open"
+        : string.IsNullOrWhiteSpace(App.DownloadPage) && string.IsNullOrWhiteSpace(App.Website) && string.IsNullOrWhiteSpace(App.GithubRepo) ? "Search"
+        : "Website";
 }
 
 public sealed record LogLine(DateTime Time, string Text)

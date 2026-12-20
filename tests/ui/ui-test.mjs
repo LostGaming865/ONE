@@ -176,23 +176,23 @@ await page.evaluate(() => document.querySelectorAll("main button[role=switch]")[
 await sleep(400);
 ok("Turning ONE's own entry off removes it", (await switches())[2] === "unchecked");
 
-// ---- Downloads: no double downloads
+// ---- Downloads: buttons only open the publisher's website
 await clickText("aside nav button", "Downloads");
 await sleep(200);
 const rows = await page.$$("main section");
 const recText = await rows[0].evaluate((e) => e.innerText);
 ok("Recommended section lists the matching hardware app first", recText.includes("Simagic") && recText.includes("Simagic hardware connected"));
 const dl = await page.$$eval("main button", (bs) => bs.map((b) => b.innerText.trim()));
-ok("Apps show a Download button, websites Open", dl.includes("Download") && dl.includes("Open"));
-// RaceLab: click twice quickly
+ok("Apps show a Website button, web services Open, nothing says Download", dl.includes("Website") && dl.includes("Open") && !dl.includes("Download"), dl.join(","));
 const racelab = await page.evaluateHandle(() => [...document.querySelectorAll("main section > div > div")].find((r) => r.innerText.includes("RaceLab")));
-await page.evaluate((r) => { const b = r.querySelector("button"); b.click(); b.click(); }, racelab);
-await sleep(150);
-const busy = await page.evaluate((r) => ({ disabled: r.querySelector("button").disabled, text: r.innerText }), racelab);
-ok("Download button is disabled while it runs", busy.disabled, busy.text.replace(/\n/g, " | "));
-await sleep(900);
-const done = await page.evaluate((r) => ({ disabled: r.querySelector("button").disabled, text: r.innerText }), racelab);
-ok("Download finishes with Done and can be clicked again", !done.disabled && done.text.includes("Done"), done.text.replace(/\n/g, " | "));
+await page.evaluate((r) => r.querySelector("button").focus(), racelab);
+await sleep(700);
+const dlTip = await page.evaluate(() => document.querySelector("[role=tooltip]")?.innerText ?? "");
+ok("Website button says which site it opens", dlTip.includes("Opens racelab.app"), JSON.stringify(dlTip));
+await page.evaluate((r) => r.querySelector("button").click(), racelab);
+await sleep(200);
+const after1 = await page.evaluate((r) => ({ disabled: r.querySelector("button").disabled, text: r.innerText }), racelab);
+ok("Website button shows no download progress and stays clickable", !after1.disabled && !/%|Done|Finding/.test(after1.text), after1.text.replace(/\n/g, " | "));
 
 // ---- Settings
 await clickText("aside nav button", "Settings");

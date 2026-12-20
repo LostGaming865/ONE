@@ -33,10 +33,10 @@ let state: OneState = {
     { catalogId: "hymo", name: "HYMO Auto Installer", category: "Setup Shops", exePath: "C:\\Users\\Racer\\AppData\\Local\\HYMO Auto Installer\\HYMO_Auto_Installer.exe", source: "Start menu" },
   ],
   downloads: [
-    { id: "racelab", name: "RaceLab", category: "Overlays & HUDs", description: "Overlays (relative, standings, delta, track map, inputs) for many sims.", kind: "app", isInstalled: false, buttonText: "Download", progress: "" },
-    { id: "garage61", name: "Garage 61", category: "Telemetry & Coaching", description: "Telemetry, compare with faster drivers, share setups with your team.", kind: "app", isInstalled: true, buttonText: "Download", progress: "" },
-    { id: "simagic", name: "Simagic SimPro Manager", category: "Dashboards & Hardware", description: "Software for Simagic hardware.", kind: "app", isInstalled: true, buttonText: "Download", progress: "", recommended: "Simagic hardware connected" },
-    { id: "simgrid", name: "SimGrid", category: "Leagues, Races & Stats", description: "Organised races and championships.", kind: "web", isInstalled: false, buttonText: "Open", progress: "" },
+    { id: "racelab", name: "RaceLab", category: "Overlays & HUDs", description: "Overlays (relative, standings, delta, track map, inputs) for many sims.", kind: "app", isInstalled: false, buttonText: "Website", url: "https://racelab.app" },
+    { id: "garage61", name: "Garage 61", category: "Telemetry & Coaching", description: "Telemetry, compare with faster drivers, share setups with your team.", kind: "app", isInstalled: true, buttonText: "Website", url: "https://garage61.net" },
+    { id: "simagic", name: "Simagic SimPro Manager", category: "Dashboards & Hardware", description: "Software for Simagic hardware.", kind: "app", isInstalled: true, buttonText: "Website", url: "https://simagic.com", recommended: "Simagic hardware connected" },
+    { id: "simgrid", name: "SimGrid", category: "Leagues, Races & Stats", description: "Organised races and championships.", kind: "web", isInstalled: false, buttonText: "Open", url: "https://www.thesimgrid.com" },
   ],
   settings: { startWithWindows: true, startMinimized: true, showNotifications: true, closeGraceSeconds: 5, closeAlreadyRunning: true, checkForUpdates: true, animatedBackground: true, settingsFolder: "C:\\Users\\Racer\\AppData\\Roaming\\ONE" },
   update: {
@@ -144,15 +144,9 @@ export async function mockCall(method: string, params: Record<string, unknown>, 
       await wait(400);
       update({ scanning: false, log: log("Found sims and apps.") });
       break;
-    case "openDownload": {
-      const set = (progress: string) =>
-        update({ downloads: state.downloads.map((d) => (d.id === params.id ? { ...d, progress } : d)) });
-      const item = state.downloads.find((d) => d.id === params.id);
-      if (!item || item.kind === "web" || (item.progress && item.progress !== "Done")) break;
-      for (const p of ["Finding…", "0%", "45%", "100%"]) { set(p); await wait(120); }
-      set("Done");
+    case "openDownload":
+      update({ log: log(`Opening the download page of ${state.downloads.find((d) => d.id === params.id)?.name}`) });
       break;
-    }
   }
   return null;
 }

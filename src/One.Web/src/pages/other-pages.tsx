@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Download, ExternalLink, FolderOpen, Search, Sparkles } from "lucide-react";
+import { Check, ExternalLink, FolderOpen, Search, Sparkles } from "lucide-react";
 import { AppIcon } from "@/components/app-icon";
 import { Page, PageHeader } from "@/components/page";
 import { Stepper } from "@/components/stepper";
@@ -83,8 +83,11 @@ function DetectedRow({ d }: { d: DetectedApp }) {
   );
 }
 
+function hostOf(url: string) {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
+}
+
 function DownloadRow({ d, first }: { d: DownloadApp; first: boolean }) {
-  const busy = !!d.progress && d.progress !== "Done";
   return (
     <div className={`flex items-center gap-3 px-5 py-2.5 ${first ? "" : "border-t border-graphite"}`}>
       <AppIcon name={d.name} icon={d.icon} />
@@ -92,12 +95,16 @@ function DownloadRow({ d, first }: { d: DownloadApp; first: boolean }) {
         <div className="text-sm font-medium text-paper">{d.name}</div>
         <div className="text-xs text-fog">{d.recommended ?? d.description}</div>
       </div>
-      {d.progress && <span className="font-mono text-2xs tabular-nums text-fog">{d.progress}</span>}
       {d.isInstalled && <Badge variant="success"><Check />Installed</Badge>}
-      <Button size="sm" disabled={busy} onClick={() => call("openDownload", { id: d.id })}>
-        {d.buttonText === "Download" ? <Download /> : d.buttonText === "Search" ? <Search /> : <ExternalLink />}
-        {d.buttonText}
-      </Button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button size="sm" onClick={() => call("openDownload", { id: d.id })}>
+            {d.buttonText === "Search" ? <Search /> : <ExternalLink />}
+            {d.buttonText}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{d.buttonText === "Search" ? "Search the web for it" : `Opens ${hostOf(d.url)} in your browser`}</TooltipContent>
+      </Tooltip>
     </div>
   );
 }
@@ -110,7 +117,7 @@ export function DownloadsPage({ downloads }: { downloads: DownloadApp[] }) {
            .forEach((d) => groups.set(d.category, [...(groups.get(d.category) ?? []), d]));
   return (
     <Page>
-      <PageHeader title="Downloads" description="Download fetches the installer straight from the publisher. If there is none, ONE opens the official page." />
+      <PageHeader title="Downloads" description="Each button opens the publisher’s own website in your browser. You download and install the app there. ONE never downloads anything for you." />
       {recommended.length > 0 && (
         <section className="space-y-2">
           <h2 className="flex items-center gap-1.5 px-1 text-xs font-medium text-lime">

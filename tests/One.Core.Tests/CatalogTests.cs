@@ -20,7 +20,6 @@ public class CatalogTests
         foreach (var a in C.Apps)
         {
             if (a.Website != null) yield return (a.Id, "website", a.Website);
-            if (a.InstallerUrl != null) yield return (a.Id, "installerUrl", a.InstallerUrl);
             if (a.DownloadPage != null) yield return (a.Id, "downloadPage", a.DownloadPage);
             if (a.IconSite != null) yield return (a.Id, "iconSite", a.IconSite);
             if (a.IconUrl != null) yield return (a.Id, "iconUrl", a.IconUrl);
@@ -71,24 +70,10 @@ public class CatalogTests
     }
 
     [Fact]
-    public void GithubReposAndPatternsAreValid()
+    public void GithubReposAreValid()
     {
         foreach (var a in C.Apps.Where(a => a.GithubRepo != null))
             Assert.Matches(@"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", a.GithubRepo!);
-        foreach (var a in C.Apps.Where(a => a.AssetPattern != null))
-            _ = new Regex(a.AssetPattern!); // throws when the pattern is broken
-    }
-
-    [Fact]
-    public void InstallerLinksPointToFiles()
-    {
-        foreach (var a in C.Apps.Where(a => a.InstallerUrl != null))
-        {
-            var u = new Uri(a.InstallerUrl!);
-            // Either a file link or the publisher's own download address (it is checked by content when downloaded).
-            Assert.True(Regex.IsMatch(u.AbsolutePath, @"\.(exe|msi|zip|rar)$", RegexOptions.IgnoreCase) || u.AbsolutePath.Length <= 1
-                        || u.AbsolutePath.EndsWith("/download", StringComparison.OrdinalIgnoreCase), $"{a.Id}: {a.InstallerUrl}");
-        }
     }
 
     [Fact]
@@ -136,11 +121,18 @@ public class CatalogTests
     }
 
     [Fact]
-    public void AppsThatCanDownloadHaveASource()
+    public void DownloadButtonsOnlyOpenWebPages()
     {
-        foreach (var a in C.Apps.Where(a => a.CanDownload))
-            Assert.True(a.InstallerUrl != null || a.GithubRepo != null || a.DownloadPage != null || a.Website != null, a.Id);
         Assert.All(C.Apps, a => Assert.StartsWith("https://", a.DownloadPageOrSearch));
+        // A download page is a page to look at, not a file that the browser would download straight away.
+        Assert.All(C.Apps, a => Assert.DoesNotMatch(@"\.(exe|msi|msix|zip|rar)$|/download$", new Uri(a.DownloadPageOrSearch).AbsolutePath.ToLowerInvariant()));
+    }
+
+    [Fact]
+    public void GithubAppsWithoutWebsiteOpenTheReleasesPage()
+    {
+        var app = new CatalogApp { Id = "x", Name = "X", GithubRepo = "owner/x" };
+        Assert.Equal("https://github.com/owner/x/releases/latest", app.DownloadPageOrSearch);
     }
 
     private static string RepoRoot()

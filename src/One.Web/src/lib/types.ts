@@ -66,8 +66,10 @@ export interface DownloadApp {
   description: string;
   kind: "app" | "web" | "mod";
   isInstalled: boolean;
+  /** "Website", "Open" (web services) or "Search" (no page known). */
   buttonText: string;
-  progress: string;
+  /** The page the button opens: the publisher's download page or website. */
+  url: string;
   /** Why it fits this PC, e.g. "Fanatec hardware connected". */
   recommended?: string | null;
   icon?: string | null;

@@ -16,6 +16,9 @@ public sealed class WebIconService
     public WebIconStore Store { get; } = new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ONE", "icons"));
 
+    /// <summary>A browser-like name: some sites only answer browsers.</summary>
+    private const string UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 ONE";
+
     private static HttpClient CreateClient()
     {
         var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = true, MaxAutomaticRedirections = 5 })
@@ -23,7 +26,7 @@ public sealed class WebIconService
             Timeout = TimeSpan.FromSeconds(12),
         };
         // Some sites only answer browsers.
-        http.DefaultRequestHeaders.UserAgent.ParseAdd(Downloader.UserAgent);
+        http.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
         http.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en,de;q=0.8");
         return http;
     }
