@@ -56,7 +56,7 @@ export function RunningRail({ sims, apps }: { sims: Sim[]; apps: RunningApp[] })
   return (
     <aside className="flex w-[68px] shrink-0 flex-col items-center gap-2 overflow-y-auto bg-lime px-2 py-4 text-void">
       <div className="mb-1 text-[11px] font-medium">Active</div>
-      {sims.map((s) => <RailItem key={s.id} name={s.name} icon={s.icon} hint="Sim running" onOpen={() => call("focusSim", { simId: s.id })} />)}
+      {sims.map((s) => <RailItem key={s.id} name={s.name} icon={s.icon} hint="Game running" onOpen={() => call("focusSim", { simId: s.id })} />)}
       {sims.length > 0 && apps.length > 0 && <div className="my-0.5 h-px w-8 bg-void/20" />}
       {apps.map((a) => <RailItem key={a.key} name={a.name} icon={a.icon} hint="App is open" onOpen={() => call("openApp", { key: a.key })} onClose={() => call("closeApp", { key: a.key })} />)}
       {empty && <div className="mt-2 text-center text-[10px] leading-tight text-void/60">No apps open</div>}

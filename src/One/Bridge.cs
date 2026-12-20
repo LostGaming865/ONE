@@ -504,7 +504,7 @@ public sealed class Bridge
 
     private async Task AddCustomSim()
     {
-        var dlg = new OpenFileDialog { Filter = "Game (*.exe)|*.exe", Title = "Choose a sim (the .exe that runs while you drive)" };
+        var dlg = new OpenFileDialog { Filter = "Game (*.exe)|*.exe", Title = "Choose a game (the .exe that runs while you drive)" };
         if (dlg.ShowDialog(_owner) != true) return;
         lock (_app.SettingsLock)
         {

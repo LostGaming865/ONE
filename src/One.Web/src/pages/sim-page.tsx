@@ -31,7 +31,7 @@ export function SimPage({ sim, apps: saved, detected }: { sim: Sim; apps: Profil
   ) : sim.isTesting ? (
     <Badge variant="secondary">Test running</Badge>
   ) : sim.isCustom ? (
-    <Badge variant="secondary">Custom sim</Badge>
+    <Badge variant="secondary">Custom game</Badge>
   ) : sim.isInstalled ? (
     <Badge variant="secondary">Installed · {sim.source}</Badge>
   ) : (

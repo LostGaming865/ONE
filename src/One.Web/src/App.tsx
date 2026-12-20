@@ -104,10 +104,10 @@ export default function App() {
 
           <ScrollArea className="flex-1 px-3">
             <div className="flex flex-col gap-3 pb-3 pt-3">
-            <SidebarGroup title="Sims" count={shownSims.length}>
+            <SidebarGroup title="Games" count={shownSims.length}>
             <nav className="flex flex-col gap-0.5 p-1.5">
               {shownSims.length === 0 && !state.scanning && (
-                <div className="px-2 py-1.5 text-xs text-ash">No sims found.</div>
+                <div className="px-2 py-1.5 text-xs text-ash">No games found.</div>
               )}
               {shownSims.map((s) => {
                 const active = view?.kind === "sim" && view.id === s.id;
@@ -131,7 +131,7 @@ export default function App() {
             <div className="border-t border-graphite p-1.5">
               <button onClick={() => call("addCustomSim")}
                       className="flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-left text-sm text-fog transition-colors hover:bg-lime hover:text-void">
-                <Plus className="size-[18px] p-px" /><span>Add custom sim</span>
+                <Plus className="size-[18px] p-px" /><span>Add custom game</span>
               </button>
             </div>
             </SidebarGroup>
@@ -156,7 +156,7 @@ export default function App() {
             <div className="flex items-center justify-between gap-2">
               <div className="text-xs leading-5 text-void/70">
                 {state.scanning ? "Scanning …" : <>
-                  <span className="font-mono font-medium text-void">{installed}</span> Sims · <span className="font-mono font-medium text-void">{state.detected.length}</span> Apps<br />
+                  <span className="font-mono font-medium text-void">{installed}</span> Games · <span className="font-mono font-medium text-void">{state.detected.length}</span> Apps<br />
                   <span className="inline-flex items-center gap-1.5 font-medium text-void"><span className="size-2 rounded-full border-[1.5px] border-void bg-pulse" />Monitoring active</span>
                 </>}
               </div>
