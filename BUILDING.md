@@ -39,7 +39,6 @@ This writes `publish/ONE-Setup.exe`. Use the version from `src/One/One.csproj`.
 | `src/One.Web` | UI: React, Tailwind CSS, shadcn/ui |
 | `tests/One.Core.Tests` | xUnit tests |
 | `installer` | NSIS setup script |
-| `website` | Source of https://lostgaming865.github.io/ONE/ |
 
 ## What ONE does on your PC
 

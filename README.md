@@ -9,8 +9,7 @@ The free sim racing app launcher for Windows 10 and 11.</p>
 
 <p align="center">
   <a href="https://github.com/LostGaming865/ONE/releases/latest/download/ONE-Setup.exe"><b>⬇ Download ONE-Setup.exe</b></a> ·
-  <a href="https://github.com/LostGaming865/ONE/releases/latest">Release notes</a> ·
-  <a href="https://lostgaming865.github.io/ONE/">Website</a>
+  <a href="https://github.com/LostGaming865/ONE/releases/latest">Release notes</a>
 </p>
 
 <p align="center">
@@ -120,6 +119,6 @@ ONE is open source under the [GNU GPL v3](LICENSE). Every line of code is in thi
 
 ## Legal
 
-ONE is free software under the [GNU General Public License v3.0](LICENSE), provided as is, without warranty. App logos in `src/One/Assets/logos` belong to their owners and are not covered by the GPL. [Privacy policy](https://lostgaming865.github.io/ONE/privacy.html).
+ONE is free software under the [GNU General Public License v3.0](LICENSE), provided as is, without warranty. App logos in `src/One/Assets/logos` belong to their owners and are not covered by the GPL. [Privacy](PRIVACY.md).
 
 ONE is an independent project and not affiliated with or endorsed by any of the sims, apps or hardware makers named here. All product names, logos and trademarks belong to their respective owners.
