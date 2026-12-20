@@ -38,13 +38,13 @@ export function AppsPage({ detected }: { detected: DetectedApp[] }) {
 function autostartHint(a: AutostartState | null | undefined, name: string) {
   const where = a?.where.length ? ` (${a.where.join(", ")})` : "";
   const admin = a?.needsAdmin ? " Changing it asks for admin rights once." : "";
-  if (!a?.found) return `${name} doesn't start with Windows. Turn on and ONE adds it to your Windows autostart.`;
+  if (!a?.found) return `${name} doesn't start with Windows. Turn it on and ONE adds it to your Windows autostart.`;
   if (a.addedByOne) return a.enabled
-    ? `${name} starts with Windows (added by ONE). Turn off and ONE removes it again.`
-    : `ONE's autostart entry for ${name} is turned off in Task Manager. Turn on to allow it again.`;
+    ? `${name} starts with Windows (added by ONE). Turn it off and ONE removes it again.`
+    : `ONE's autostart entry for ${name} is turned off in Task Manager. Turn it on to allow it again.`;
   return a.enabled
     ? `${name} starts with Windows${where}. Turning it off works like Task Manager: nothing is deleted.${admin}`
-    : `${name}'s autostart is turned off${where}. Turn on to allow it again.${admin}`;
+    : `${name}'s autostart is turned off${where}. Turn it on to allow it again.${admin}`;
 }
 
 function DetectedRow({ d }: { d: DetectedApp }) {
@@ -160,22 +160,22 @@ export function SettingsPage({ settings: saved, update }: { settings: AppSetting
     <Page>
       <PageHeader title="Settings" />
       <Card className="max-w-2xl">
-        <SettingRow first title="Start with Windows" description="ONE then runs quietly next to the clock.">
+        <SettingRow first title="Start with Windows" description="ONE runs quietly in the notification area next to the clock.">
           <Switch checked={settings.startWithWindows} onCheckedChange={(v) => set({ startWithWindows: v })} />
         </SettingRow>
-        <SettingRow title="Start without window" description="When Windows starts, only show the icon in the notification area.">
+        <SettingRow title="Start minimized" description="When ONE starts with Windows, only its icon appears in the notification area.">
           <Switch checked={settings.startMinimized} onCheckedChange={(v) => set({ startMinimized: v })} />
         </SettingRow>
-        <SettingRow title="Notifications" description="Briefly tell me when a sim is detected and apps start.">
+        <SettingRow title="Notifications" description="Show a short notification when a sim is detected and its apps start.">
           <Switch checked={settings.showNotifications} onCheckedChange={(v) => set({ showNotifications: v })} />
         </SettingRow>
-        <SettingRow title="Also close apps that were already open" description="If a profile app is already running when the sim starts, ONE still closes it afterwards.">
+        <SettingRow title="Also close apps that were already open" description="If an app from the profile is already running when the sim starts, ONE still closes it when you quit the sim.">
           <Switch checked={settings.closeAlreadyRunning} onCheckedChange={(v) => set({ closeAlreadyRunning: v })} />
         </SettingRow>
-        <SettingRow title="Animated background" description="Flowing threads behind the pages. They stand still while a sim runs.">
+        <SettingRow title="Animated background" description="Flowing lines behind the pages. They stop moving while a sim is running.">
           <Switch checked={settings.animatedBackground} onCheckedChange={(v) => set({ animatedBackground: v })} />
         </SettingRow>
-        <SettingRow title="Close timeout" description="How long an app may take to quit by itself before ONE closes it.">
+        <SettingRow title="Close timeout" description="How long an app gets to quit on its own before ONE closes it.">
           <Stepper value={settings.closeGraceSeconds} min={1} max={60} onChange={(v) => set({ closeGraceSeconds: v })} />
         </SettingRow>
       </Card>
@@ -183,7 +183,7 @@ export function SettingsPage({ settings: saved, update }: { settings: AppSetting
         <div className="px-1 text-xs text-ash">Updates</div>
         <Card>
           <UpdateSettings update={update} />
-          <SettingRow title="Check for updates automatically" description="When ONE starts and every 6 hours. You decide when to install.">
+          <SettingRow title="Check for updates automatically" description="When ONE starts and every 6 hours. You decide when to install them.">
             <Switch checked={settings.checkForUpdates} onCheckedChange={(v) => set({ checkForUpdates: v })} />
           </SettingRow>
         </Card>

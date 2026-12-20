@@ -17,7 +17,7 @@ function RailItem({ name, icon, hint, onOpen, onClose }: { name: string; icon?: 
       <TooltipContent side="left">
         <div className="font-medium text-paper">{name}</div>
         <div className="text-fog">{hint}</div>
-        <div className="text-fog">Click to open{onClose ? " · right-click to close" : ""}</div>
+        <div className="text-fog">Click to open{onClose ? " · Right-click to close" : ""}</div>
       </TooltipContent>
     </Tooltip>
   );

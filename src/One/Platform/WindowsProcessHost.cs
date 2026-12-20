@@ -113,7 +113,7 @@ public sealed class WindowsProcessHost : IProcessHost
             }
             throw new InvalidOperationException(
                 $"{string.Join(", ", failed.Distinct())} could not be closed because it runs with admin rights. " +
-                "Turn on \"Run as admin\" for the app, then ONE can close it too.");
+                "Turn on \"As admin\" for the app in its sim profile, then ONE can close it too.");
         }
         finally
         {

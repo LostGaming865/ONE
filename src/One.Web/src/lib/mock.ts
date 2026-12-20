@@ -36,7 +36,7 @@ let state: OneState = {
     { id: "racelab", name: "RaceLab", category: "Overlays & HUDs", description: "Overlays (relative, standings, delta, track map, inputs) for many sims.", kind: "app", isInstalled: false, buttonText: "Website", url: "https://racelab.app" },
     { id: "garage61", name: "Garage 61", category: "Telemetry & Coaching", description: "Telemetry, compare with faster drivers, share setups with your team.", kind: "app", isInstalled: true, buttonText: "Website", url: "https://garage61.net" },
     { id: "simagic", name: "Simagic SimPro Manager", category: "Dashboards & Hardware", description: "Software for Simagic hardware.", kind: "app", isInstalled: true, buttonText: "Website", url: "https://simagic.com", recommended: "Simagic hardware connected" },
-    { id: "simgrid", name: "SimGrid", category: "Leagues, Races & Stats", description: "Organised races and championships.", kind: "web", isInstalled: false, buttonText: "Open", url: "https://www.thesimgrid.com" },
+    { id: "simgrid", name: "SimGrid", category: "Leagues, Races & Stats", description: "Organized races and championships.", kind: "web", isInstalled: false, buttonText: "Open", url: "https://www.thesimgrid.com" },
   ],
   settings: { startWithWindows: true, startMinimized: true, showNotifications: true, closeGraceSeconds: 5, closeAlreadyRunning: true, checkForUpdates: true, animatedBackground: true, settingsFolder: "C:\\Users\\Racer\\AppData\\Roaming\\ONE" },
   update: {

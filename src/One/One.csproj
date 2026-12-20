@@ -11,7 +11,7 @@
     <RootNamespace>One</RootNamespace>
     <AssemblyName>ONE</AssemblyName>
     <Product>ONE</Product>
-    <Version>1.13.1</Version>
+    <Version>1.13.2</Version>
     <!-- no IntelliSense XML files from packages next to ONE.exe -->
     <AllowedReferenceRelatedFileExtensions>.pdb</AllowedReferenceRelatedFileExtensions>
     <ApplicationIcon>Assets\one.ico</ApplicationIcon>

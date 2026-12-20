@@ -69,16 +69,16 @@ await clickNth("main button[role=switch]", 2); await sleep(20); await clickNth("
 await sleep(400);
 ok("Switches turn back on", (await switches()).slice(2, 4).join() === "checked,checked");
 
-// Stepper: two quick clicks on "more" for Garage 61 (5 s -> 15 s)
-for (let i = 0; i < 2; i++) { await clickNth('main button[aria-label="more"]', 0); await sleep(20); }
+// Stepper: two quick clicks on "Increase" for Garage 61 (5 s -> 15 s)
+for (let i = 0; i < 2; i++) { await clickNth('main button[aria-label="Increase"]', 0); await sleep(20); }
 await sleep(400);
-let delays = await page.$$eval("main button[aria-label=more]", (els) => els.map((e) => e.previousElementSibling.innerText));
+let delays = await page.$$eval("main button[aria-label=Increase]", (els) => els.map((e) => e.previousElementSibling.innerText));
 ok("Delay stepper counts both quick clicks", delays[0] === "15 s", delays.join(" | "));
-for (let i = 0; i < 4; i++) { await clickNth('main button[aria-label="less"]', 0); await sleep(20); }
+for (let i = 0; i < 4; i++) { await clickNth('main button[aria-label="Decrease"]', 0); await sleep(20); }
 await sleep(400);
-delays = await page.$$eval("main button[aria-label=more]", (els) => els.map((e) => e.previousElementSibling.innerText));
+delays = await page.$$eval("main button[aria-label=Increase]", (els) => els.map((e) => e.previousElementSibling.innerText));
 ok("Delay stepper stops at 0 s", delays[0] === "0 s", delays.join(" | "));
-const lessDisabled = await page.$eval('main button[aria-label="less"]', (e) => e.disabled);
+const lessDisabled = await page.$eval('main button[aria-label="Decrease"]', (e) => e.disabled);
 ok("Minus is disabled at 0 s", lessDisabled);
 
 // Admin shield toggles
@@ -205,9 +205,9 @@ for (let i = 0; i < before.length; i++) {
 await sleep(300);
 const after = await switches();
 ok("Every settings switch flips", after.every((v, i) => v !== before[i]), `${before} -> ${after}`);
-for (let i = 0; i < 70; i++) { await clickNth('main button[aria-label="more"]', 0); await sleep(10); }
+for (let i = 0; i < 70; i++) { await clickNth('main button[aria-label="Increase"]', 0); await sleep(10); }
 await sleep(1500);
-const grace = await page.$eval('main button[aria-label="more"]', (e) => e.previousElementSibling.innerText);
+const grace = await page.$eval('main button[aria-label="Increase"]', (e) => e.previousElementSibling.innerText);
 ok("Close timeout stops at 60 s", grace === "60 s", grace);
 
 // ---- Rescan

@@ -84,7 +84,7 @@ Like Steam, ONE tracks how long you play each sim: total hours, the last two wee
 | Spotter & Race Engineer | Crew Chief |
 | Leagues, Races & Stats | SimGrid ↗, iRacePlan ↗, LFM (Low Fuel Motorsport) ↗ |
 | Setup Shops | Coach Dave Academy ↗, Grid and Go ↗, HYMO Auto Installer, GO Setups (GO Fast app), P1Doks, VRS Setups ↗ |
-| Sim-specific Tools | Resize Raccoon, EvoForge, Content Manager, LMU Results Companion |
+| Sim-Specific Tools | Resize Raccoon, EvoForge, Content Manager, LMU Results Companion |
 
 ## FAQ
 

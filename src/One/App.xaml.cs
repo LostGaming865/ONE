@@ -494,7 +494,7 @@ public partial class App : Application
             d.ExePath = installedPaths.GetValueOrDefault(d.App.Id);
             d.Recommended = recommended.GetValueOrDefault(d.App.Id);
         }
-        AddLog($"Found {sims.Count} sims and {apps.Count} sim racing apps.");
+        AddLog($"Found {sims.Count} sim{(sims.Count == 1 ? "" : "s")} and {apps.Count} sim racing app{(apps.Count == 1 ? "" : "s")}.");
     }
 
     /// <summary>Reads the Windows autostart entries again. Never fails: the switches just show "off".</summary>
@@ -610,10 +610,10 @@ public partial class App : Application
         var text = e.Kind switch
         {
             LaunchEventKind.Started => $"{e.AppName} started (for {e.SimName}).",
-            LaunchEventKind.AlreadyRunning => $"{e.AppName} was already running, it won't be closed automatically.",
-            LaunchEventKind.Adopted => $"{e.AppName} was already running, it will close with {e.SimName}.",
+            LaunchEventKind.AlreadyRunning => $"{e.AppName} was already running, so ONE leaves it open.",
+            LaunchEventKind.Adopted => $"{e.AppName} was already running and will close with {e.SimName}.",
             LaunchEventKind.Closed => $"{e.AppName} closed.",
-            LaunchEventKind.KeptOpen => $"{e.AppName} stays open (as set).",
+            LaunchEventKind.KeptOpen => $"{e.AppName} stays open (as set in the profile).",
             LaunchEventKind.AlreadyClosed => $"{e.AppName} was already closed.",
             _ => $"{e.AppName}: {e.Detail}",
         };

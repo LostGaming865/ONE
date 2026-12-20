@@ -95,7 +95,7 @@ public static class ElevatedTasks
         <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
           <RegistrationInfo>
             <Author>ONE</Author>
-            <Description>{Esc($"Starts {app.Name} for ONE with administrator rights, without asking.")}</Description>
+            <Description>{Esc($"Starts {app.Name} for ONE with administrator rights without a prompt.")}</Description>
             <SecurityDescriptor>{Sddl(sid)}</SecurityDescriptor>
           </RegistrationInfo>
           <Principals>

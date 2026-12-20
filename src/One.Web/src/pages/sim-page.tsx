@@ -44,7 +44,7 @@ export function SimPage({ sim, apps: saved, detected }: { sim: Sim; apps: Profil
         leading={<AppIcon name={sim.name} icon={sim.icon} className="size-11 rounded-lg text-sm" />}
         title={sim.name}
         description={<div className="mt-1.5 flex items-center gap-2">{status}
-          {!sim.isInstalled && !sim.isCustom && <span>The profile still works as soon as the sim runs.</span>}</div>}
+          {!sim.isInstalled && !sim.isCustom && <span>The profile still works once the sim is running.</span>}</div>}
       >
         {(sim.isInstalled || sim.isRunning) && (
           <Button variant="outline" onClick={() => call(sim.isRunning ? "focusSim" : "launchSim", { simId: sim.id })}>
@@ -141,8 +141,8 @@ export function SimPage({ sim, apps: saved, detected }: { sim: Sim; apps: Profil
                     </TooltipTrigger>
                     <TooltipContent>
                       {app.runElevated
-                        ? "Starts with admin rights, without asking. Click to turn off."
-                        : "Start with admin rights without asking every time (confirm once)."}
+                        ? "Starts with admin rights without a prompt. Click to turn off."
+                        : "Click to start it with admin rights without a prompt each time (you confirm once)."}
                     </TooltipContent>
                   </Tooltip>
                 </div>

@@ -445,7 +445,7 @@ public sealed class Bridge
             if (turnOn)
             {
                 if (!await Task.Run(() => ElevatedTasks.Install(entry))) return;
-                _app.AddLog($"{entry.Name} now starts with admin rights, without asking.");
+                _app.AddLog($"{entry.Name} now starts with admin rights without a prompt.");
             }
             else
             {
