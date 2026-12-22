@@ -66,7 +66,9 @@ export default function App() {
     // "#downloads" etc. opens a page directly (handy for checking the UI in a browser).
     const hash = window.location.hash.slice(1);
     if (!view && PAGES.some((p) => p.kind === hash)) { setView({ kind: hash as View["kind"] } as View); return; }
-    if (view || !state || state.scanning) return;
+    if (!state || state.scanning) return;
+    // Also when the open game is gone, because the user just removed it.
+    if (view && (view.kind !== "sim" || state.sims.some((s) => s.id === view.id))) return;
     const first = state.sims.find((s) => s.isInstalled || s.isCustom);
     setView(first ? { kind: "sim", id: first.id } : { kind: "apps" });
   }, [state, view]);

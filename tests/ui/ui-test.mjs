@@ -54,6 +54,24 @@ await sleep(250);
 const hoverBg = await navBtn.evaluate((e) => getComputedStyle(e).backgroundColor);
 ok("Sidebar hover is lime", hoverBg === "rgb(228, 242, 34)", hoverBg);
 
+// ---- Custom game: add, ask before removing, remove
+await clickText("aside button", "Add custom game");
+await sleep(200);
+await clickText("aside button", "MyRacer");
+await sleep(100);
+await clickText("main button", "Remove");
+await sleep(100);
+ok("Remove asks first", (await mainText()).includes("Really remove?") && (await page.$eval("aside", (e) => e.innerText)).includes("MyRacer"));
+await page.setViewport({ width: 960, height: 568 });
+ok("Remove button fits the smallest window", await page.evaluate(() => { const m = document.querySelector("main"); return m.scrollWidth <= m.clientWidth; }));
+await page.screenshot({ path: `${SHOTS}/ui-custom.png` });
+await page.setViewport({ width: 1200, height: 728 });
+await clickText("main button", "Really remove?");
+await sleep(300);
+ok("Removed game is gone and another one opens", !(await page.$eval("aside", (e) => e.innerText)).includes("MyRacer")
+  && (await page.$eval("main h1", (e) => e.innerText)) === "iRacing");
+ok("Built-in games have no Remove button", !(await mainText()).split("\n").includes("Remove"));
+
 // ---- Sim page: switches
 let s0 = await switches();
 ok("Profile shows 3 apps with 2 switches each", s0.length === 6, s0.join(","));

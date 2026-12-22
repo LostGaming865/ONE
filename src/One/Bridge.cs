@@ -298,6 +298,10 @@ public sealed class Bridge
                 await AddCustomSim();
                 return null;
 
+            case "removeCustomSim":
+                _app.RemoveCustomSim(Str(p, "simId"));
+                return null;
+
             case "openDownload":
                 OpenDownload(Str(p, "id"));
                 return null;

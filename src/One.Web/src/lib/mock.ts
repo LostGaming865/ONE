@@ -144,6 +144,12 @@ export async function mockCall(method: string, params: Record<string, unknown>, 
       await wait(400);
       update({ scanning: false, log: log("Found sims and apps.") });
       break;
+    case "addCustomSim":
+      update({ sims: [...state.sims, { id: "custom-1", name: "MyRacer", source: "", isInstalled: true, isRunning: false, isCustom: true, isTesting: false }] });
+      break;
+    case "removeCustomSim":
+      update({ sims: state.sims.filter((s) => s.id !== params.simId), log: log("Game removed from ONE.") });
+      break;
     case "openDownload":
       update({ log: log(`Opening the download page of ${state.downloads.find((d) => d.id === params.id)?.name}`) });
       break;

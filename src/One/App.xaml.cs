@@ -459,16 +459,39 @@ public partial class App : Application
         }
         finally
         {
-            Host.SimNames = Sims.SelectMany(s => s.ProcessNames).Select(ProcessName.Normalize)
-                .Where(n => !ProcessName.IsGeneric(n)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            _candidates = null; // the detected apps changed
-            Watcher.SetSims(Sims.Select(s => new WatchedSim(s.Id, s.Name, s.ProcessNames)));
-            _simCandidates = Sims.Select(s => new AppCandidate(s.Id, s.Name, null, s.ExePath,
-                One.Core.Services.RunningApps.NamesFor(null, s.ProcessNames))).ToList();
+            WatchSims();
             Watcher.Start();
             IsScanning = false;
             NotifyStateChanged();
         }
+    }
+
+    /// <summary>Watches exactly the sims in the list. Call when the list changed.</summary>
+    private void WatchSims()
+    {
+        Host.SimNames = Sims.SelectMany(s => s.ProcessNames).Select(ProcessName.Normalize)
+            .Where(n => !ProcessName.IsGeneric(n)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        _candidates = null; // the detected apps or the sim names changed
+        Watcher.SetSims(Sims.Select(s => new WatchedSim(s.Id, s.Name, s.ProcessNames)));
+        _simCandidates = Sims.Select(s => new AppCandidate(s.Id, s.Name, null, s.ExePath,
+            One.Core.Services.RunningApps.NamesFor(null, s.ProcessNames))).ToList();
+    }
+
+    /// <summary>Removes a game the user added by hand, with its profile. The game itself stays on the PC.</summary>
+    public void RemoveCustomSim(string simId)
+    {
+        var sim = Sims.FirstOrDefault(s => s.Id == simId && s.IsCustom) ?? throw new InvalidOperationException("Unknown game.");
+        if (sim.IsRunning || Launcher.IsActive(simId))
+            throw new InvalidOperationException($"Close {sim.Name} first, then you can remove it.");
+        lock (_settingsLock)
+        {
+            Settings.CustomSims.RemoveAll(c => c.Id == simId);
+            Settings.Profiles.Remove(simId);
+        }
+        Sims.Remove(sim);
+        WatchSims();
+        SaveSettings();
+        AddLog($"{sim.Name} removed from ONE.");
     }
 
     private async Task ScanCoreAsync()

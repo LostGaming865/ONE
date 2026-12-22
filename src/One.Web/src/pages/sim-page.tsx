@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { FilePlus2, FlaskConical, Play, Plus, ShieldCheck, Shield, Square, Trash2, Puzzle } from "lucide-react";
 import { AppIcon } from "@/components/app-icon";
 import { Page, PageHeader } from "@/components/page";
@@ -18,6 +19,31 @@ import { cn } from "@/lib/utils";
 
 // Narrow fixed columns, so app names stay readable in the smallest window too.
 const COLS = "grid grid-cols-[minmax(0,1fr)_104px_76px_64px_64px_32px] items-center gap-2";
+
+/** Removes a custom game. The first click only asks, so nobody loses a profile by accident. */
+function RemoveGame({ sim }: { sim: Sim }) {
+  const [asking, setAsking] = useState(false);
+  useEffect(() => {
+    if (!asking) return;
+    const id = setTimeout(() => setAsking(false), 4000);
+    return () => clearTimeout(id);
+  }, [asking]);
+  const click = () => {
+    if (!asking) { setAsking(true); return; }
+    setAsking(false);
+    call("removeCustomSim", { simId: sim.id }).catch(() => {});
+  };
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant={asking ? "destructive" : "outline"} disabled={sim.isRunning || sim.isTesting} onClick={click}>
+          <Trash2 />{asking ? "Really remove?" : "Remove"}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Removes {sim.name} and its profile from ONE. The game stays on your PC.</TooltipContent>
+    </Tooltip>
+  );
+}
 
 export function SimPage({ sim, apps: saved, detected }: { sim: Sim; apps: ProfileApp[]; detected: DetectedApp[] }) {
   // Two quick clicks must not undo one another while ONE is still saving the first.
@@ -56,6 +82,7 @@ export function SimPage({ sim, apps: saved, detected }: { sim: Sim; apps: Profil
           {sim.isTesting ? <Square /> : <FlaskConical />}
           {sim.isTesting ? "Stop test" : "Test profile"}
         </Button>
+        {sim.isCustom && <RemoveGame sim={sim} />}
       </PageHeader>
 
       <PlayTimeCard playTime={sim.playTime} simName={sim.name} />
