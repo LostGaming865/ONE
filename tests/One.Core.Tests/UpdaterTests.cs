@@ -128,6 +128,27 @@ public class UpdaterTests : IDisposable
         Assert.Empty(Directory.GetFiles(_dir));
     }
 
+    [Fact]
+    public async Task ADownloadThatStandsStillEndsWithAnError()
+    {
+        var updater = new Updater("owner/ONE", _dir, new HttpClient(new Handler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+            { Content = new StreamContent(new StalledStream()) }))) { StallTimeout = TimeSpan.FromMilliseconds(100) };
+        var info = Updater.ParseRelease(Release(digest: "sha256:" + SetupHash))!;
+        var e = await Assert.ThrowsAsync<IOException>(() => updater.DownloadAsync(info, null, default)).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Contains("stopped", e.Message);
+        Assert.Empty(Directory.GetFiles(_dir));
+    }
+
+    /// <summary>A connection that stays open but never sends anything.</summary>
+    private sealed class StalledStream : MemoryStream
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken token = default)
+        {
+            await Task.Delay(Timeout.Infinite, token);
+            return 0;
+        }
+    }
+
     private sealed class SyncProgress(Action<double> report) : IProgress<double>
     {
         public void Report(double value) => report(value);

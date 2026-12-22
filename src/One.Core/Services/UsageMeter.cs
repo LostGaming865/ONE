@@ -48,8 +48,10 @@ public sealed class UsageMeter
     /// Each process counts for the first entry it belongs to: sims first, then apps in list order.
     /// So an entry late in the list (ONE itself) only gets the child processes nobody else claims.
     /// </summary>
-    public UsageReport Measure(IReadOnlyList<AppCandidate> apps, IReadOnlyList<AppCandidate> sims, IReadOnlyList<ProcInfo> snapshot)
+    public UsageReport Measure(IReadOnlyList<AppCandidate> apps, IReadOnlyList<AppCandidate> sims, IReadOnlyList<ProcInfo> snapshot,
+        IReadOnlySet<string>? simNames = null)
     {
+        var tree = new ProcessTree(snapshot);
         var all = _readAll();
         var now = _now();
         var seconds = _lastTime is { } last ? (now - last).TotalSeconds : 0;
@@ -65,7 +67,7 @@ public sealed class UsageMeter
                 double cpu = 0;
                 long memory = 0;
                 var processes = 0;
-                foreach (var pid in RunningApps.PidsOf(app, snapshot))
+                foreach (var pid in RunningApps.PidsOf(app, tree, simNames))
                 {
                     if (!counted.Add(pid) || !all.TryGetValue(pid, out var u)) continue;
                     processes++;

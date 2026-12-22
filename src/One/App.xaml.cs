@@ -12,6 +12,9 @@ public partial class App : Application
     private const string MutexName = "ONE-SimRacing-Launcher-SingleInstance";
     private Mutex? _singleInstance;
     private bool _ownsMutex;
+    private const string ShowEventName = "ONE-SimRacing-Launcher-Show";
+    private EventWaitHandle? _showRequest;
+    private RegisteredWaitHandle? _showWait;
     private TrayIcon? _tray;
     private MainWindow? _window;
     private readonly object _settingsLock = new();
@@ -63,10 +66,14 @@ public partial class App : Application
         _ownsMutex = isFirst;
         if (!isFirst)
         {
-            MessageBox.Show("ONE is already running. You'll find it in the notification area next to the clock.", "ONE");
+            // ONE already runs next to the clock: open its window instead of starting a second one.
+            if (!e.Args.Contains("--minimized")) ShowOtherInstance();
             Shutdown();
             return;
         }
+        _showRequest = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+        _showWait = ThreadPool.RegisterWaitForSingleObject(_showRequest,
+            (_, _) => Dispatcher.BeginInvoke(ShowMainWindow), null, Timeout.Infinite, executeOnlyOnce: false);
 
         DispatcherUnhandledException += (_, ex) =>
         {
@@ -94,14 +101,15 @@ public partial class App : Application
         PlayTime.Error += ex => AddLog("Could not save the play time: " + ex.Message);
         Watcher = new SimWatcher(Host);
         Launcher = new LaunchManager(Host, ProfileSnapshot, () => TimeSpan.FromSeconds(Settings.CloseGraceSeconds),
-            closeAlreadyRunning: () => Settings.CloseAlreadyRunning);
+            closeAlreadyRunning: () => Settings.CloseAlreadyRunning, simNames: () => Host.SimNames);
+        Host.SimNames = Catalog.Sims.SelectMany(s => s.ProcessNames).ToHashSet(StringComparer.OrdinalIgnoreCase);
         Watcher.SimStarted += OnSimStarted;
         Watcher.SimStopped += OnSimStopped;
-        Watcher.Error += ex => AddLog("Process monitoring: " + ex.Message);
+        Watcher.Error += OnWatcherError;
         Watcher.Polled += Launcher.Refresh;
         Watcher.Polled += _ => { if (PlayTime.Tick()) NotifyStateChanged(); };
         Watcher.Polled += MeasureUsage;
-        Watcher.Polled += snapshot => Dispatcher.BeginInvoke(() => UpdateRunningApps(snapshot));
+        Watcher.Polled += UpdateRunningApps;
         Launcher.Event += OnLaunchEvent;
         Launcher.Learned += OnLearned;
 
@@ -128,8 +136,21 @@ public partial class App : Application
         lock (_settingsLock) return Settings.ProfileFor(simId).Select(a => a.Copy()).ToList();
     }
 
+    private string? _lastWatcherError;
+    private DateTime _lastWatcherErrorAt;
+
+    /// <summary>ONE checks every 2 seconds, so a lasting error would fill the log: the same one only every 10 minutes.</summary>
+    private void OnWatcherError(Exception e)
+    {
+        if (e.Message == _lastWatcherError && DateTime.UtcNow - _lastWatcherErrorAt < TimeSpan.FromMinutes(10)) return;
+        _lastWatcherError = e.Message;
+        _lastWatcherErrorAt = DateTime.UtcNow;
+        AddLog("Process monitoring: " + e.Message);
+    }
+
     public void SaveSettings()
     {
+        _candidates = null; // the profiles changed
         lock (_settingsLock) Store.Save(Settings);
         NotifyStateChanged();
     }
@@ -143,7 +164,25 @@ public partial class App : Application
     /// <summary>Sim racing apps that are open right now (for the bar on the right).</summary>
     public IReadOnlyList<AppCandidate> RunningApps { get; private set; } = Array.Empty<AppCandidate>();
 
+    /// <summary>The apps to look for. Built on the UI thread when the scan or a profile changed; null = build again.</summary>
+    private volatile IReadOnlyList<AppCandidate>? _candidates;
+
+    /// <summary>Runs on the poll thread and only wakes the window's thread when an app was opened or closed.</summary>
     private void UpdateRunningApps(IReadOnlyList<ProcInfo> snapshot)
+    {
+        if (_candidates is { } known && SameApps(One.Core.Services.RunningApps.Find(known, snapshot))) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            var now = One.Core.Services.RunningApps.Find(_candidates ??= BuildCandidates(), snapshot);
+            if (SameApps(now)) return;
+            RunningApps = now;
+            NotifyStateChanged();
+        });
+    }
+
+    private bool SameApps(List<AppCandidate> now) => now.SequenceEqual(RunningApps);
+
+    private List<AppCandidate> BuildCandidates()
     {
         var candidates = new List<AppCandidate>();
         List<AppEntry> profileApps;
@@ -154,22 +193,18 @@ public partial class App : Application
             var def = Catalog.Apps.FirstOrDefault(a => a.Id == d.CatalogId);
             var learned = profileApps.Where(a => a.ExePath.Equals(d.ExePath, StringComparison.OrdinalIgnoreCase)).SelectMany(a => a.ProcessNames);
             var more = d.ProcessNames.Concat(def?.ExeNames ?? new()).Concat(def?.ProcessNames ?? new()).Concat(learned);
-            candidates.Add(new AppCandidate(d.CatalogId, d.Name, d.CatalogId, d.ExePath, One.Core.Services.RunningApps.NamesFor(d.ExePath, more)));
+            candidates.Add(new AppCandidate(d.CatalogId, d.Name, d.CatalogId, d.ExePath, One.Core.Services.RunningApps.NamesFor(d.ExePath, more, Host.SimNames)));
         }
         // Apps the user added by hand.
         foreach (var a in profileApps.Where(a => !DetectedApps.Any(d => d.ExePath.Equals(a.ExePath, StringComparison.OrdinalIgnoreCase))))
             candidates.Add(new AppCandidate(a.CatalogId ?? a.ExePath.ToLowerInvariant(), a.Name, a.CatalogId, a.ExePath,
-                One.Core.Services.RunningApps.NamesFor(a.ExePath, a.ProcessNames)));
-
-        var now = One.Core.Services.RunningApps.Find(candidates, snapshot);
-        if (now.Select(a => a.Key).SequenceEqual(RunningApps.Select(a => a.Key), StringComparer.OrdinalIgnoreCase)) return;
-        RunningApps = now;
-        NotifyStateChanged();
+                One.Core.Services.RunningApps.NamesFor(a.ExePath, a.ProcessNames, Host.SimNames)));
+        return candidates;
     }
 
-    private readonly UsageMeter _usage = new(ProcessUsage.ReadAll);
+    private UsageMeter? _usage;
     private volatile IReadOnlyList<AppCandidate> _simCandidates = Array.Empty<AppCandidate>();
-    private volatile bool _windowOpen;
+    private volatile bool _windowVisible;
 
     /// <summary>ONE itself, with its web view processes (msedgewebview2), for the title bar load.</summary>
     private static readonly AppCandidate Self = new("one", "ONE", null, Environment.ProcessPath,
@@ -177,17 +212,18 @@ public partial class App : Application
 
     /// <summary>
     /// CPU and memory of the open sim racing apps, for the title bar. Runs on the poll thread and
-    /// only while the window is open, so ONE costs nothing extra while you race with it closed.
+    /// only while the window can be seen, so ONE costs nothing extra while you race with it closed or minimized.
     /// </summary>
     private void MeasureUsage(IReadOnlyList<ProcInfo> snapshot)
     {
-        if (!_windowOpen)
+        _usage ??= new UsageMeter(Host.LastUsage);
+        if (!_windowVisible)
         {
             _usage.Reset();
             return;
         }
         // ONE last: apps it started are its child processes, but they count for themselves.
-        var report = _usage.Measure(RunningApps.Append(Self).ToList(), _simCandidates, snapshot);
+        var report = _usage.Measure(RunningApps.Append(Self).ToList(), _simCandidates, snapshot, Host.SimNames);
         Dispatcher.BeginInvoke(() => _window?.ShowUsage(report));
     }
 
@@ -360,7 +396,7 @@ public partial class App : Application
     {
         var app = RunningApps.FirstOrDefault(a => a.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
         if (app == null) return;
-        var processes = One.Core.Services.RunningApps.ProcessesOf(app, Host.Snapshot());
+        var processes = One.Core.Services.RunningApps.ProcessesOf(app, new ProcessTree(Host.Snapshot()), Host.SimNames);
         if (processes.Count == 0) return;
 
         AppEntry? entry = null;
@@ -423,6 +459,9 @@ public partial class App : Application
         }
         finally
         {
+            Host.SimNames = Sims.SelectMany(s => s.ProcessNames).Select(ProcessName.Normalize)
+                .Where(n => !ProcessName.IsGeneric(n)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            _candidates = null; // the detected apps changed
             Watcher.SetSims(Sims.Select(s => new WatchedSim(s.Id, s.Name, s.ProcessNames)));
             _simCandidates = Sims.Select(s => new AppCandidate(s.Id, s.Name, null, s.ExePath,
                 One.Core.Services.RunningApps.NamesFor(null, s.ProcessNames))).ToList();
@@ -671,7 +710,7 @@ public partial class App : Application
         _window.Closed -= Window_Closed;
         _window.Closed += Window_Closed;
         _window.Show();
-        _windowOpen = true;
+        _windowVisible = true;
         if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
         _window.Activate();
     }
@@ -680,8 +719,28 @@ public partial class App : Application
     private void Window_Closed(object? sender, EventArgs e)
     {
         _window = null;
-        _windowOpen = false;
+        _windowVisible = false;
     }
+
+    public void SetWindowVisible(bool visible) => _windowVisible = visible;
+
+    /// <summary>Asks the ONE that already runs to show its window.</summary>
+    private static void ShowOtherInstance()
+    {
+        try
+        {
+            AllowSetForegroundWindow(-1); // the running ONE may come to the front
+            using var request = EventWaitHandle.OpenExisting(ShowEventName);
+            request.Set();
+        }
+        catch (Exception e) when (e is WaitHandleCannotBeOpenedException or UnauthorizedAccessException)
+        {
+            MessageBox.Show("ONE is already running. You'll find it in the notification area next to the clock.", "ONE");
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(int processId);
 
     public void ExitApp()
     {
@@ -692,6 +751,8 @@ public partial class App : Application
     /// <summary>Runs on every way out: "Quit" in the tray menu, but also when Windows logs off or shuts down.</summary>
     protected override void OnExit(ExitEventArgs e)
     {
+        _showWait?.Unregister(null);
+        _showRequest?.Dispose();
         Watcher?.Dispose();
         _updateTimer?.Dispose();
         PlayTime?.StopAll();

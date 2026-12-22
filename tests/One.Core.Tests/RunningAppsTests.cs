@@ -42,6 +42,6 @@ public class RunningAppsPidTests
             new(12, 11, "grandchild"),
             new(20, 1, "explorer"),
         };
-        Assert.Equal(new[] { 10, 11, 12 }, One.Core.Services.RunningApps.PidsOf(app, snapshot).OrderBy(x => x));
+        Assert.Equal(new[] { 10, 11, 12 }, One.Core.Services.RunningApps.PidsOf(app, new One.Core.Services.ProcessTree(snapshot)).OrderBy(x => x));
     }
 }

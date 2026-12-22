@@ -73,6 +73,7 @@ public class ScannerTests
         var p = new FakeProbe();
         p.AddFile("C:/PF86/SimHub/SimHubWPF.exe");
         p.Shortcuts.Add(new Shortcut("Garage 61", @"C:\Users\x\AppData\Local\garage61\Update.exe", "--processStart \"Garage61.exe\""));
+        p.AddFile(@"C:\Users\x\AppData\Local\garage61\Update.exe");
         p.Shortcuts.Add(new Shortcut("Uninstall Trading Paints", @"C:\TP\unins000.exe", ""));
         p.AddFile("C:/TP/TradingPaints.exe");
         p.Programs.Add(new InstalledProgram("Trading Paints 2.1", @"C:\TP", "\"C:\\TP\\TradingPaints.exe\",0"));
@@ -107,6 +108,7 @@ public class ScannerTests
         var p = new FakeProbe();
         p.Shortcuts.Add(new Shortcut("Uninstall HYMO Auto Installer", @"C:\Users\x\AppData\Local\HYMO Auto Installer\Uninstall.exe", ""));
         p.Shortcuts.Add(new Shortcut("HYMO Auto Installer", @"C:\Users\x\AppData\Local\HYMO Auto Installer\HYMO_Auto_Installer.exe", ""));
+        p.AddFile(@"C:\Users\x\AppData\Local\HYMO Auto Installer\HYMO_Auto_Installer.exe");
 
         var app = Assert.Single(new Scanner(Cat, p).FindApps());
         Assert.Equal("hymo", app.Definition.Id);
@@ -118,8 +120,22 @@ public class ScannerTests
     {
         var p = new FakeProbe();
         p.Shortcuts.Add(new Shortcut("Garage 61 Telemetry Agent", @"C:\Users\x\AppData\Roaming\garage61-install\garage61-launcher.exe", ""));
+        p.AddFile(@"C:\Users\x\AppData\Roaming\garage61-install\garage61-launcher.exe");
         var app = Assert.Single(new Scanner(Cat, p).FindApps());
         Assert.Equal("garage61", app.Definition.Id);
+    }
+
+    [Fact]
+    public void IgnoresAShortcutWhoseAppIsGone()
+    {
+        var p = new FakeProbe();
+        p.Shortcuts.Add(new Shortcut("Garage 61", @"C:\old\garage61-launcher.exe", ""));
+        Assert.Empty(new Scanner(Cat, p).FindApps());
+
+        // A leftover shortcut must not hide the one that works.
+        p.Shortcuts.Add(new Shortcut("Garage 61", @"C:\new\garage61-launcher.exe", ""));
+        p.AddFile(@"C:\new\garage61-launcher.exe");
+        Assert.Equal(@"C:\new\garage61-launcher.exe", Assert.Single(new Scanner(Cat, p).FindApps()).ExePath);
     }
 
     [Fact]
@@ -140,6 +156,7 @@ public class ScannerTests
         // Start menu shortcut "Pace Engineering GmbH\RacelabApps".
         var p = new FakeProbe();
         p.Shortcuts.Add(new Shortcut("RacelabApps", @"C:\Users\x\AppData\Local\racelabapps\RacelabApps.exe", ""));
+        p.AddFile(@"C:\Users\x\AppData\Local\racelabapps\RacelabApps.exe");
         var app = Assert.Single(new Scanner(Cat, p).FindApps());
         Assert.Equal("racelab", app.Definition.Id);
         Assert.Equal("RacelabApps", Assert.Single(app.ProcessNames));

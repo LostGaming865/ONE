@@ -15,9 +15,26 @@ public sealed class WindowsProcessHost : IProcessHost
     /// </summary>
     public IReadOnlyList<ProcInfo> Snapshot()
     {
-        if (SystemProcessTable.Read() is { } table)
+        var table = SystemProcessTable.Read();
+        _lastTable = table;
+        if (table != null)
             return table.Select(p => new ProcInfo(p.Pid, p.ParentPid, ProcessName.Normalize(p.Name), p.CreateTime)).ToList();
         return ToolhelpSnapshot();
+    }
+
+    private volatile IReadOnlyList<SystemProcess>? _lastTable;
+
+    /// <summary>
+    /// CPU time and memory of every process, the way Task Manager shows them: memory is the private
+    /// working set (Task Manager's "Memory" column), not the full working set, which also counts memory
+    /// shared with other processes. Taken from the last <see cref="Snapshot"/>, which reads both at once.
+    /// </summary>
+    public IReadOnlyDictionary<int, ProcUsage> LastUsage()
+    {
+        var table = _lastTable ?? Array.Empty<SystemProcess>();
+        var result = new Dictionary<int, ProcUsage>(table.Count);
+        foreach (var p in table) result[p.Pid] = new ProcUsage(p.CpuTime, p.PrivateWorkingSet);
+        return result;
     }
 
     private static IReadOnlyList<ProcInfo> ToolhelpSnapshot()
@@ -59,28 +76,19 @@ public sealed class WindowsProcessHost : IProcessHost
         return p?.Id;
     }
 
+    /// <summary>Process names of all known sims: closing an app never closes a sim it started.</summary>
+    public IReadOnlySet<string> SimNames { get; set; } = new HashSet<string>();
+
     public async Task CloseAsync(AppEntry app, IReadOnlyCollection<ProcInfo> targets, TimeSpan grace, CancellationToken token)
     {
-        var processes = new List<Process>();
-        foreach (var target in targets)
-        {
-            Process p;
-            try { p = Process.GetProcessById(target.Pid); }
-            catch (ArgumentException) { continue; /* already gone */ }
-            // The id may belong to another process by now: only close the one that was meant.
-            if (target.StartTime != 0 && SystemProcessTable.StartTimeOf(target.Pid) is { } started && started != target.StartTime)
-            {
-                p.Dispose();
-                continue;
-            }
-            processes.Add(p);
-        }
+        // Ask nicely first, like clicking the X, so apps can save their data.
+        var processes = targets.Select(Open).OfType<Process>().ToList();
         try
         {
-            // Ask nicely first, like clicking the X, so apps can save their data.
             foreach (var p in processes)
             {
-                try { p.CloseMainWindow(); } catch (InvalidOperationException) { }
+                try { p.CloseMainWindow(); }
+                catch (Exception e) when (e is InvalidOperationException or Win32Exception) { }
             }
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -91,40 +99,77 @@ public sealed class WindowsProcessHost : IProcessHost
             }
             catch (OperationCanceledException) { }
             catch (Win32Exception) { }
-
-            var failed = new List<string>();
-            foreach (var p in processes)
-            {
-                try
-                {
-                    if (!p.HasExited) p.Kill(entireProcessTree: true);
-                }
-                catch (InvalidOperationException) { /* already gone */ }
-                // AggregateException: the app itself ended, but a child process of it (e.g. one with admin rights) did not.
-                catch (Exception e) when (e is Win32Exception or AggregateException) { failed.Add(SafeName(p)); }
-            }
-            if (failed.Count == 0) return;
-
-            // Processes with admin rights can only be ended with admin rights: use the app's stop task.
-            if (app.RunElevated)
-            {
-                ElevatedTasks.Stop(app);
-                return;
-            }
-            throw new InvalidOperationException(
-                $"{string.Join(", ", failed.Distinct())} could not be closed because it runs with admin rights. " +
-                "Turn on \"As admin\" for the app in its sim profile, then ONE can close it too.");
         }
         finally
         {
             foreach (var p in processes) p.Dispose();
         }
+
+        // End what is left, and helpers it started meanwhile. Each process on its own instead of the whole
+        // tree at once: a sim or a browser the app started is below it in the tree, but not part of it.
+        var tree = new ProcessTree(Snapshot());
+        var left = StillRunning(targets, tree);
+        if (left.Count == 0) return;
+        left.AddRange(tree.Descendants(left.Select(p => p.Pid).ToHashSet(), c => ProcessName.IsForeign(app.ExePath, c.Name, SimNames))
+            .Where(c => left.All(p => p.Pid != c.Pid)));
+
+        var denied = new List<ProcInfo>();
+        foreach (var target in left)
+        {
+            using var p = Open(target);
+            try { p?.Kill(); }
+            catch (InvalidOperationException) { /* already gone */ }
+            catch (Win32Exception) { denied.Add(target); } // needs admin rights, or is just ending
+        }
+
+        left = await WaitUntilGone(left, TimeSpan.FromSeconds(denied.Count > 0 ? 0.5 : 3));
+        if (left.Count == 0) return;
+
+        // Processes with admin rights can only be ended with admin rights: use the app's stop task.
+        if (app.RunElevated)
+        {
+            ElevatedTasks.Stop(app);
+            left = await WaitUntilGone(left, TimeSpan.FromSeconds(8));
+            if (left.Count == 0) return;
+            throw new InvalidOperationException(
+                $"{NamesOf(left)} is still running. Turn \"As admin\" off and on again for the app, so ONE can close it too.");
+        }
+        if (left.Any(p => denied.Any(d => d.Pid == p.Pid)))
+            throw new InvalidOperationException(
+                $"{NamesOf(left)} could not be closed because it runs with admin rights. " +
+                "Turn on \"As admin\" for the app in its sim profile, then ONE can close it too.");
+        throw new InvalidOperationException($"{NamesOf(left)} is still running.");
     }
 
-    private static string SafeName(Process p)
+    /// <summary>The process, or null when it is gone or its id belongs to another process by now.</summary>
+    private static Process? Open(ProcInfo target)
     {
-        try { return p.ProcessName; } catch { return p.Id.ToString(System.Globalization.CultureInfo.InvariantCulture); }
+        Process p;
+        try { p = Process.GetProcessById(target.Pid); }
+        catch (ArgumentException) { return null; }
+        if (target.StartTime == 0 || SystemProcessTable.StartTimeOf(target.Pid) is not { } started || started == target.StartTime) return p;
+        p.Dispose();
+        return null;
     }
+
+    private static List<ProcInfo> StillRunning(IEnumerable<ProcInfo> targets, ProcessTree tree) =>
+        targets.Where(t => tree.ById.TryGetValue(t.Pid, out var now) && now.Name.Equals(t.Name, StringComparison.OrdinalIgnoreCase)
+                           && (t.StartTime == 0 || now.StartTime == 0 || now.StartTime == t.StartTime)).ToList();
+
+    /// <summary>Waits until the processes have ended. Returns the ones that still run after the time is up.</summary>
+    private async Task<List<ProcInfo>> WaitUntilGone(List<ProcInfo> processes, TimeSpan limit)
+    {
+        var clock = Stopwatch.StartNew();
+        while (true)
+        {
+            processes = StillRunning(processes, new ProcessTree(Snapshot()));
+            if (processes.Count == 0 || clock.Elapsed >= limit) return processes;
+            await Task.Delay(150);
+        }
+    }
+
+    private static string NamesOf(IEnumerable<ProcInfo> processes) =>
+        string.Join(", ", processes.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase));
 
     // ---- Win32 -----------------------------------------------------------
 

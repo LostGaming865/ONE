@@ -34,6 +34,7 @@ public sealed class Bridge
     private readonly Window _owner;
     private readonly DispatcherTimer _debounce;
     private Action<string>? _post;
+    private bool _pushFailed;
 
     public Bridge(App app, Window owner)
     {
@@ -85,9 +86,13 @@ public sealed class Bridge
         try
         {
             _post(JsonSerializer.Serialize(new { @event = "state", data = BuildState() }, Json));
+            _pushFailed = false;
         }
         catch (Exception e)
         {
+            // Only the first time: a log line changes the state, which would push, fail and log again without end.
+            if (_pushFailed) return;
+            _pushFailed = true;
             _app.AddLog("Could not update the window: " + e);
         }
     }
@@ -449,7 +454,8 @@ public sealed class Bridge
             }
             else
             {
-                if (await Task.Run(() => ElevatedTasks.Uninstall(entry))) _app.AddLog($"{entry.Name} starts normally again.");
+                if (!await Task.Run(() => ElevatedTasks.Uninstall(entry))) return;
+                _app.AddLog($"{entry.Name} starts normally again.");
             }
         }
         catch (Exception e)
@@ -506,6 +512,13 @@ public sealed class Bridge
     {
         var dlg = new OpenFileDialog { Filter = "Game (*.exe)|*.exe", Title = "Choose a game (the .exe that runs while you drive)" };
         if (dlg.ShowDialog(_owner) != true) return;
+        // The same game twice would start its apps twice and count its play time twice.
+        var known = _app.Sims.FirstOrDefault(s => dlg.FileName.Equals(s.ExePath, StringComparison.OrdinalIgnoreCase));
+        if (known != null)
+        {
+            MessageBox.Show(_owner, $"{known.Name} is already in the list.", "ONE");
+            return;
+        }
         lock (_app.SettingsLock)
         {
             _app.Settings.CustomSims.Add(new CustomSim

@@ -92,9 +92,10 @@ public sealed class Updater
             {
                 var buffer = new byte[81920];
                 long done = 0;
-                int read;
-                while ((read = await input.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
+                while (true)
                 {
+                    var read = await ReadOrTimeOutAsync(input, buffer, token).ConfigureAwait(false);
+                    if (read == 0) break;
                     await output.WriteAsync(buffer.AsMemory(0, read), token).ConfigureAwait(false);
                     sha.TransformBlock(buffer, 0, read, null, 0);
                     done += read;
@@ -117,8 +118,25 @@ public sealed class Updater
         }
         catch
         {
-            try { File.Delete(part); } catch (IOException) { }
+            try { File.Delete(part); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             throw;
+        }
+    }
+
+    /// <summary>How long a download may stand still. HttpClient's own timeout only covers the start of the answer.</summary>
+    public TimeSpan StallTimeout { get; init; } = TimeSpan.FromSeconds(60);
+
+    private async Task<int> ReadOrTimeOutAsync(Stream input, byte[] buffer, CancellationToken token)
+    {
+        using var stall = CancellationTokenSource.CreateLinkedTokenSource(token);
+        stall.CancelAfter(StallTimeout);
+        try
+        {
+            return await input.ReadAsync(buffer, stall.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            throw new IOException("The download stopped. Please try again.");
         }
     }
 

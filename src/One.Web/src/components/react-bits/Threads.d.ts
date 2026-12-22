@@ -25,6 +25,8 @@ export interface ThreadsProps extends HTMLAttributes<HTMLDivElement> {
   opacity?: number;
   /** Stops the animation (the last frame stays). */
   paused?: boolean;
+  /** ONE: draw at most this often per second (0 = every screen frame). */
+  maxFps?: number;
 }
 
 declare const Threads: (props: ThreadsProps) => JSX.Element;

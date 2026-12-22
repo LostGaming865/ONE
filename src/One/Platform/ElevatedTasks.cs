@@ -66,7 +66,10 @@ public static class ElevatedTasks
     public static bool Uninstall(AppEntry app)
     {
         var cmd = $"/c \"schtasks /Delete /TN \"{StartTask(app)}\" /F & schtasks /Delete /TN \"{StopTask(app)}\" /F\"";
-        return RunElevated("cmd.exe", cmd);
+        if (!RunElevated("cmd.exe", cmd)) return false;
+        if (RunSchtasks($"/Query /TN \"{StartTask(app)}\"").ExitCode == 0)
+            throw new InvalidOperationException("The Windows task could not be removed.");
+        return true;
     }
 
     public static void Start(AppEntry app)
@@ -74,7 +77,7 @@ public static class ElevatedTasks
         var r = RunSchtasks($"/Run /TN \"{StartTask(app)}\"");
         if (r.ExitCode != 0)
             throw new InvalidOperationException(
-                "The admin task for this app is missing or failed. Turn \"Run as admin\" off and on again for the app. " + r.Output.Trim());
+                "The admin task for this app is missing or failed. Turn \"As admin\" off and on again for the app. " + r.Output.Trim());
     }
 
     public static void Stop(AppEntry app)
@@ -126,9 +129,12 @@ public static class ElevatedTasks
 
     private static string BuildStopXml(AppEntry app, string sid)
     {
-        var images = string.Join(" ", app.EffectiveProcessNames
-            .Where(n => n.Length > 0)
-            .Select(n => $"/IM \"{n}.exe\""));
+        // As SYSTEM taskkill ends every process with these names: never a helper many programs use
+        // (cmd, taskkill itself), a sim or a program of the user's own that the app once opened.
+        var names = app.EffectiveProcessNames
+            .Where(n => !ProcessName.IsGeneric(n) && !ProcessName.IsForeign(app.ExePath, n, App.Current.Host.SimNames)).ToList();
+        if (names.Count == 0) names.Add(ProcessName.FromPath(app.ExePath));
+        var images = string.Join(" ", names.Select(n => $"/IM \"{n}.exe\""));
         return $"""
             <?xml version="1.0" encoding="UTF-16"?>
             <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
@@ -173,9 +179,15 @@ public static class ElevatedTasks
             RedirectStandardError = true,
         };
         using var p = Process.Start(psi)!;
-        var output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
-        p.WaitForExit(15000);
-        return (p.HasExited ? p.ExitCode : -1, output);
+        // Both streams at the same time and with a limit: a hanging schtasks must not hold up ONE.
+        var output = p.StandardOutput.ReadToEndAsync();
+        var error = p.StandardError.ReadToEndAsync();
+        if (!p.WaitForExit(15000))
+        {
+            try { p.Kill(); } catch (Exception e) when (e is Win32Exception or InvalidOperationException) { }
+            return (-1, "Windows did not answer in time.");
+        }
+        return (p.ExitCode, Task.WaitAll(new Task[] { output, error }, 2000) ? output.Result + error.Result : "");
     }
 
     /// <summary>Runs a command with a UAC prompt. False when the user cancels.</summary>

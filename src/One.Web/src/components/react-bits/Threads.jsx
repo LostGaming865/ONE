@@ -191,6 +191,7 @@ const Threads = ({
   fade = 0,
   opacity = 1,
   paused = false,
+  maxFps = 0,
   ...rest
 }) => {
   const containerRef = useRef(null);
@@ -220,7 +221,8 @@ const Threads = ({
     brightness: clamp(brightness, 0.25, 2),
     fade: clamp(fade, 0, 1),
     opacity: clamp(opacity, 0, 1),
-    paused
+    paused,
+    maxFps
   };
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -429,6 +431,12 @@ const Threads = ({
       raf = 0;
       if (!alive || !visible || document.hidden) return;
       const s = settingsRef.current;
+      // ONE: a slow background doesn't need the monitor's full rate (144 Hz and more). Half a
+      // screen frame of tolerance keeps the rhythm even.
+      if (s.maxFps > 0 && last && now - last < 1000 / s.maxFps - 3) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
       const moving = !s.paused && !reduce;
@@ -456,6 +464,8 @@ const Threads = ({
     };
 
     const onPointerMove = event => {
+      // ONE: nothing follows the pointer, so moving it must not draw (it also woke the paused background).
+      if (!settingsRef.current.enableMouseInteraction && settingsRef.current.parting <= 0) return;
       const rect = container.getBoundingClientRect();
       const x = (event.clientX - rect.left) / Math.max(1, rect.width);
       const y = (event.clientY - rect.top) / Math.max(1, rect.height);

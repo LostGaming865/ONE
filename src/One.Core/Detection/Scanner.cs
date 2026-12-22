@@ -90,7 +90,8 @@ public sealed class Scanner
         var sc = shortcuts.FirstOrDefault(s =>
             MatchesAny(s.Name, names) &&
             !IsUninstaller(s.Name) && (!IsHelperExe(s.TargetPath) || IsSquirrelStart(s.TargetPath, s.Arguments)) &&
-            s.TargetPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
+            s.TargetPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
+            _probe.FileExists(s.TargetPath)); // a shortcut can outlive its app
         return sc == null ? null : Make(app, sc.TargetPath, sc.Arguments, "Start menu");
     }
 

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 /** "42 min", "12.4 h", "128 h", like Steam's library. */
 export function formatHours(seconds: number): string {
   if (seconds < 60) return seconds > 0 ? "< 1 min" : "0 h";
-  if (seconds < 3600) return `${Math.round(seconds / 60)} min`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min`;
   const h = seconds / 3600;
   return h >= 100 ? `${Math.round(h)} h` : `${(Math.floor(h * 10) / 10).toFixed(1)} h`;
 }

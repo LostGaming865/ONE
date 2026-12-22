@@ -18,6 +18,7 @@ public partial class MainWindow : Window
 {
     private const string Origin = "https://one.app/";
     private readonly Bridge _bridge;
+    private bool _closed;
 
     public MainWindow()
     {
@@ -27,8 +28,11 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => Theme.ApplyTitleBar(this);
         StateChanged += (_, _) => UpdateMaximized();
         Loaded += async (_, _) => await InitWebAsync();
+        // The hover list is only built when it is really looked at.
+        UsagePill.ToolTipOpening += (_, _) => UsageTip.Content = _usage == null ? null : UsageTable(_usage);
         Closed += (_, _) =>
         {
+            _closed = true;
             _bridge.Detach();
             Web.Dispose();
         };
@@ -67,6 +71,7 @@ public partial class MainWindow : Window
         Root.Margin = max ? Theme.MaximizedInset(this) : new Thickness(0);
         // Minimized: the page counts as hidden, so the animated background stops drawing.
         Web.Visibility = WindowState == WindowState.Minimized ? Visibility.Hidden : Visibility.Visible;
+        App.Current.SetWindowVisible(WindowState != WindowState.Minimized);
     }
 
     // ---- CPU / RAM of the open sim racing apps (title bar) -------------------
@@ -92,8 +97,11 @@ public partial class MainWindow : Window
         UsageCount.Text = apps == 1 ? "1 app" : $"{apps} apps";
         UsageCpu.Text = apps == 0 ? "–" : report.Ready ? UsageMeter.FormatCpu(report.AppsCpuPercent) : "…";
         UsageRam.Text = apps == 0 ? "–" : UsageMeter.FormatMemory(report.AppsMemoryBytes);
-        UsageTip.Content = UsageTable(report);
+        _usage = report;
+        if (UsageTip.IsOpen) UsageTip.Content = UsageTable(report);
     }
+
+    private UsageReport? _usage;
 
     private static UIElement UsageTable(UsageReport report)
     {
@@ -175,6 +183,10 @@ public partial class MainWindow : Window
             var env = await CoreWebView2Environment.CreateAsync(null, dataDir);
             await Web.EnsureCoreWebView2Async(env);
         }
+        catch (Exception) when (_closed)
+        {
+            return; // closed again before it was ready
+        }
         catch (Exception e)
         {
             App.Current.AddLog("WebView2 is missing or does not start: " + e.Message);
@@ -187,6 +199,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (_closed) return;
         var core = Web.CoreWebView2;
         core.Settings.AreDefaultContextMenusEnabled = false;
         core.Settings.AreDevToolsEnabled = Debugger.IsAttached;
@@ -211,11 +224,37 @@ public partial class MainWindow : Window
             args.Handled = true;
             OpenExternal(args.Uri);
         };
-        core.ProcessFailed += (_, args) => App.Current.AddLog("Window process crashed: " + args.ProcessFailedKind);
+        core.ProcessFailed += OnWebProcessFailed;
 
         _bridge.Attach(json => core.PostWebMessageAsJson(json));
         core.NavigationCompleted += (_, _) => _bridge.PushNow();
         core.Navigate(Origin + "index.html");
+    }
+
+    private static DateTime _lastRecovery; // shared: a new window must not start over
+
+    /// <summary>Brings the page back after a crash of the web view (e.g. a graphics driver reset) instead of leaving it blank.</summary>
+    private void OnWebProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs args)
+    {
+        App.Current.AddLog("Window process crashed: " + args.ProcessFailedKind);
+        if (args.ProcessFailedKind is not (CoreWebView2ProcessFailedKind.RenderProcessExited or CoreWebView2ProcessFailedKind.BrowserProcessExited)) return;
+        if (DateTime.UtcNow - _lastRecovery < TimeSpan.FromSeconds(30)) return; // crashes right away again: don't loop
+        _lastRecovery = DateTime.UtcNow;
+        var browserGone = args.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited;
+        // Not inside the event: WebView2 does not allow closing or reloading from its own handler.
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_closed) return;
+            if (!browserGone)
+            {
+                Web.CoreWebView2?.Reload();
+                return;
+            }
+            // This web view can't be used again: open a new window, unless nobody was looking at this one.
+            var minimized = WindowState == WindowState.Minimized;
+            Close();
+            if (!minimized) App.Current.ShowMainWindow();
+        });
     }
 
     private static void OpenExternal(string uri)

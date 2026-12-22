@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using One.Core.Services;
 
 namespace One.Core.Models;
 
@@ -112,17 +113,28 @@ public sealed class SettingsStore
             if (!File.Exists(_path)) return new Settings();
             try
             {
-                var loaded = JsonSerializer.Deserialize<Settings>(File.ReadAllText(_path), Catalog.JsonOptions) ?? new Settings();
+                var loaded = JsonSerializer.Deserialize<Settings>(ReadPatiently(_path), Catalog.JsonOptions) ?? new Settings();
                 // Keep profile lookups case-insensitive after loading.
                 loaded.Profiles = new Dictionary<string, List<AppEntry>>(loaded.Profiles, StringComparer.OrdinalIgnoreCase);
                 return loaded;
             }
-            catch (JsonException)
+            catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
             {
                 // A broken file should not stop the app: keep a copy and start fresh.
-                File.Copy(_path, _path + ".broken", overwrite: true);
+                try { File.Copy(_path, _path + ".broken", overwrite: true); }
+                catch (Exception c) when (c is IOException or UnauthorizedAccessException) { }
                 return new Settings();
             }
+        }
+    }
+
+    /// <summary>Right after Windows starts, a virus scanner or backup may hold the file for a moment.</summary>
+    private static string ReadPatiently(string path)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try { return File.ReadAllText(path); }
+            catch (IOException) when (attempt < 5) { Thread.Sleep(200); }
         }
     }
 
@@ -130,10 +142,7 @@ public sealed class SettingsStore
     {
         lock (_gate)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            var tmp = _path + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(settings, Catalog.JsonOptions));
-            File.Move(tmp, _path, overwrite: true);
+            SafeFile.WriteAllText(_path, JsonSerializer.Serialize(settings, Catalog.JsonOptions));
         }
     }
 }

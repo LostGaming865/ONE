@@ -57,27 +57,14 @@ public sealed class LaunchManager
         public string? CloseFor { get; set; }
     }
 
-    /// <summary>The process list of one check, indexed once for every app.</summary>
-    private sealed class Index
-    {
-        public Index(IReadOnlyList<ProcInfo> snapshot)
-        {
-            All = snapshot;
-            ById = new Dictionary<int, ProcInfo>(snapshot.Count);
-            foreach (var p in snapshot) ById[p.Pid] = p;
-            Children = snapshot.ToLookup(p => p.ParentPid);
-        }
-
-        public IReadOnlyList<ProcInfo> All { get; }
-        public Dictionary<int, ProcInfo> ById { get; }
-        public ILookup<int, ProcInfo> Children { get; }
-    }
-
     private readonly IProcessHost _host;
     private readonly Func<string, IReadOnlyList<AppEntry>> _profile;
     private readonly Func<TimeSpan> _grace;
     private readonly Func<DateTime> _now;
     private readonly Func<bool> _closeAlreadyRunning;
+    /// <summary>Process names of all known sims: an app that starts a sim does not own it.</summary>
+    private readonly Func<IReadOnlySet<string>> _simNames;
+    private static readonly IReadOnlySet<string> NoNames = new HashSet<string>();
     private readonly object _gate = new();
     private readonly Dictionary<string, Instance> _instances = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, CancellationTokenSource> _active = new(StringComparer.OrdinalIgnoreCase);
@@ -87,8 +74,9 @@ public sealed class LaunchManager
     private readonly Dictionary<string, Task> _closing = new(StringComparer.OrdinalIgnoreCase);
 
     public LaunchManager(IProcessHost host, Func<string, IReadOnlyList<AppEntry>> profile, Func<TimeSpan> grace,
-        Func<DateTime>? now = null, Func<bool>? closeAlreadyRunning = null)
+        Func<DateTime>? now = null, Func<bool>? closeAlreadyRunning = null, Func<IReadOnlySet<string>>? simNames = null)
     {
+        _simNames = simNames ?? (() => NoNames);
         _closeAlreadyRunning = closeAlreadyRunning ?? (() => false);
         _host = host;
         _profile = profile;
@@ -199,7 +187,7 @@ public sealed class LaunchManager
             // Take over the running app (and what it started), so it is closed with the sim.
             var adopted = NewInstance(key, app, snapshot.Where(p => !already.Contains(p.Pid)));
             foreach (var p in snapshot.Where(p => already.Contains(p.Pid))) adopted.Pids[p.Pid] = new Known(p.Name, p.StartTime);
-            foreach (var p in Descendants(snapshot, already))
+            foreach (var p in new ProcessTree(snapshot).Descendants(already, c => IsForeign(app, c.Name)))
             {
                 adopted.Pids[p.Pid] = new Known(p.Name, p.StartTime);
                 adopted.Before.Remove(p.Pid);
@@ -263,7 +251,7 @@ public sealed class LaunchManager
         IReadOnlyList<ProcInfo> snapshot;
         try { snapshot = _host.Snapshot(); }
         catch { return inst; } // can't tell: keep it
-        var index = new Index(snapshot);
+        var index = new ProcessTree(snapshot);
         RefreshOne(inst, index, new List<LearnedNames>());
         if (AlivePids(inst, index).Count > 0) return inst;
         _instances.Remove(key);
@@ -281,7 +269,7 @@ public sealed class LaunchManager
         var closeNow = new List<(string SimName, Instance Inst, List<ProcInfo> Procs, TaskCompletionSource Done)>();
         lock (_gate)
         {
-            var index = new Index(snapshot);
+            var index = new ProcessTree(snapshot);
             foreach (var inst in _instances.Values) RefreshOne(inst, index, learned);
 
             foreach (var (key, inst) in _instances.Where(kv => kv.Value.CloseFor != null && kv.Value.Owners.Count == 0).ToList())
@@ -297,7 +285,7 @@ public sealed class LaunchManager
         foreach (var c in closeNow) _ = CloseAsync(c.SimName, KeyOf(c.Inst.App), c.Inst, c.Procs, c.Done);
     }
 
-    private void RefreshOne(Instance inst, Index index, List<LearnedNames> learned)
+    private void RefreshOne(Instance inst, ProcessTree index, List<LearnedNames> learned)
     {
         var now = _now();
 
@@ -328,7 +316,7 @@ public sealed class LaunchManager
             var parent = queue.Dequeue();
             foreach (var child in index.Children[parent])
             {
-                if (inst.Pids.ContainsKey(child.Pid) || IsBefore(inst, child)) continue;
+                if (inst.Pids.ContainsKey(child.Pid) || IsBefore(inst, child) || IsForeign(inst.App, child.Name)) continue;
                 // The parent's pid now belongs to another program: only a child that is older than that
                 // program can still be one of ours.
                 if (reused.TryGetValue(parent, out var stranger) &&
@@ -374,7 +362,7 @@ public sealed class LaunchManager
         inst.Before.TryGetValue(p.Pid, out var start) && (start == 0 || p.StartTime == 0 || start == p.StartTime);
 
     /// <summary>The app's processes that run right now, as they are in this check.</summary>
-    private static List<ProcInfo> AlivePids(Instance inst, Index index) =>
+    private static List<ProcInfo> AlivePids(Instance inst, ProcessTree index) =>
         inst.Pids
             .Where(kv => !inst.Ended.ContainsKey(kv.Key) && index.ById.TryGetValue(kv.Key, out var p) && Same(kv.Value, p))
             .Select(kv => index.ById[kv.Key])
@@ -406,8 +394,8 @@ public sealed class LaunchManager
             }
             if (last.Count == 0) goto close;
 
-            Index index;
-            try { index = new Index(_host.Snapshot()); }
+            ProcessTree index;
+            try { index = new ProcessTree(_host.Snapshot()); }
             catch (Exception e)
             {
                 // Without a current process list ONE can't tell which processes are still the app's:
@@ -433,7 +421,7 @@ public sealed class LaunchManager
     }
 
     /// <summary>Finds the app's processes and marks it as closing. Null when nothing runs any more. Must hold the gate.</summary>
-    private (List<ProcInfo> Procs, TaskCompletionSource Done)? PrepareClose(string key, Instance inst, string simName, Index index)
+    private (List<ProcInfo> Procs, TaskCompletionSource Done)? PrepareClose(string key, Instance inst, string simName, ProcessTree index)
     {
         RefreshOne(inst, index, new List<LearnedNames>());
         var procs = AlivePids(inst, index);
@@ -468,32 +456,15 @@ public sealed class LaunchManager
         }
     }
 
-    private static HashSet<string> OwnNames(AppEntry app) =>
-        app.EffectiveProcessNames.Where(n => n.Length > 0 && !GenericNames.Contains(n)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    /// <summary>
+    /// The names that mean this app runs. Foreign ones are left out here too: older versions of ONE may
+    /// have learned a browser or a sim as one of the app's processes.
+    /// </summary>
+    private HashSet<string> OwnNames(AppEntry app) =>
+        app.EffectiveProcessNames.Where(n => n.Length > 0 && !GenericNames.Contains(n) && !IsForeign(app, n))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>All processes below the given ones in the process tree.</summary>
-    internal static List<ProcInfo> Descendants(IReadOnlyList<ProcInfo> snapshot, HashSet<int> roots)
-    {
-        var children = snapshot.ToLookup(p => p.ParentPid);
-        var byId = snapshot.GroupBy(p => p.Pid).ToDictionary(g => g.Key, g => g.First());
-        var found = new HashSet<int>(roots);
-        var result = new List<ProcInfo>();
-        var queue = new Queue<int>(roots);
-        while (queue.Count > 0)
-        {
-            var parent = queue.Dequeue();
-            byId.TryGetValue(parent, out var parentInfo);
-            foreach (var p in children[parent])
-            {
-                if (!found.Add(p.Pid)) continue;
-                // A process older than its "parent" got that parent id from an earlier, ended process.
-                if (parentInfo != null && p.StartTime != 0 && parentInfo.StartTime != 0 && p.StartTime < parentInfo.StartTime) continue;
-                result.Add(p);
-                queue.Enqueue(p.Pid);
-            }
-        }
-        return result;
-    }
+    private bool IsForeign(AppEntry app, string name) => ProcessName.IsForeign(app.ExePath, name, _simNames());
 
     private void Raise(LaunchEvent e)
     {

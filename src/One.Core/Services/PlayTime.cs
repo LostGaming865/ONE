@@ -170,10 +170,7 @@ public sealed class PlayTimeTracker
         _lastSave = now;
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            var tmp = _path + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(_data, Catalog.JsonOptions));
-            File.Move(tmp, _path, overwrite: true);
+            SafeFile.WriteAllText(_path, JsonSerializer.Serialize(_data, Catalog.JsonOptions));
         }
         catch (Exception e)
         {
@@ -190,10 +187,11 @@ public sealed class PlayTimeTracker
             data.Sims = new Dictionary<string, PlayRecord>(data.Sims, StringComparer.OrdinalIgnoreCase);
             return data;
         }
-        catch (Exception e) when (e is JsonException or IOException)
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
         {
             // Never lose the hours for good: keep the broken file next to the new one.
-            try { File.Copy(path, path + ".broken", overwrite: true); } catch (IOException) { }
+            try { File.Copy(path, path + ".broken", overwrite: true); }
+            catch (Exception c) when (c is IOException or UnauthorizedAccessException) { }
             return new PlayTimeData();
         }
     }

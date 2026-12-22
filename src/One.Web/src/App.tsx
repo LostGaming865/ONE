@@ -189,6 +189,7 @@ export default function App() {
               parting={0}
               enableMouseInteraction={false}
               fade={0}
+              maxFps={30}
               opacity={1}
               // Stands still while a sim runs, so racing gets every frame.
               paused={state.sims.some((s) => s.isRunning)}
